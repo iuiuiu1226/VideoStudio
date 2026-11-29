@@ -548,7 +548,10 @@ export const Clip1: React.FC = () => {
   const frame = useCurrentFrame();
   const t = frame / FPS;
 
-  const scene = SCENES.find((sc) => t >= sc.o - 1e-6 && t < sc.e - 1e-6) ?? SCENES[SCENES.length - 1];
+  const sceneIdx = Math.max(0, SCENES.findIndex((sc) => t >= sc.o - 1e-6 && t < sc.e - 1e-6));
+  const scene = SCENES[t >= SCENES[SCENES.length - 1].o ? SCENES.length - 1 : sceneIdx];
+  const prevScene = SCENES[SCENES.indexOf(scene) - 1];
+  const XF = 8; // 場景切換：8 格快速交叉淡化
   const localFrames = Math.max(0, Math.round((t - scene.o) * FPS));
   const segFrames = Math.max(1, Math.round((scene.e - scene.o) * FPS));
 
@@ -633,7 +636,14 @@ export const Clip1: React.FC = () => {
           />
         </div>
 
-        <Visual vis={scene.vis} f={localFrames} total={segFrames} />
+        {prevScene && localFrames < XF ? (
+          <div style={{opacity: 1 - localFrames / XF}}>
+            <Visual vis={prevScene.vis} f={Math.round((t - prevScene.o) * FPS)} total={Math.max(1, Math.round((prevScene.e - prevScene.o) * FPS))} />
+          </div>
+        ) : null}
+        <div style={{opacity: prevScene ? Math.min(1, (localFrames + 1) / XF) : 1}}>
+          <Visual vis={scene.vis} f={localFrames} total={segFrames} />
+        </div>
 
         {/* 講者字幕：半透明卡片，與中間圖像分開 */}
         {sub ? (
