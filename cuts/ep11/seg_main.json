@@ -77,7 +77,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 11.2,
+      "gain_db": 9.9,
       "shift_y": 190,
       "pad": 0.2,
       "room": "room_IMG_6616.wav",
@@ -158,6 +158,58 @@
         [
           33.96,
           34.82,
+          "{\\an5\\pos(540,1350)\\fs56\\b1\\c&H5AB4D9&\\3c&H140F0B&\\bord5\\shad0\\fad(0,0)}為什麼來上課？"
+        ]
+      ]
+    },
+    {
+      "id": "#A3 寄書",
+      "src": "IMG_6609g.MOV",
+      "in": 16.9,
+      "out": 21.71,
+      "subs": [
+        [
+          0.06,
+          3.08,
+          "因為朋友有寄 BK 書給我"
+        ],
+        [
+          3.2,
+          4.81,
+          "然後看完就覺得\\N有幫助到我自己"
+        ]
+      ],
+      "auto_gain": false,
+      "gain_db": 18.2,
+      "fx": [
+        [
+          16.9,
+          21.71,
+          "{\\an5\\pos(540,1350)\\fs56\\b1\\c&H5AB4D9&\\3c&H140F0B&\\bord5\\shad0\\fad(0,0)}為什麼來上課？"
+        ]
+      ]
+    },
+    {
+      "id": "#A3-2",
+      "src": "IMG_6609g.MOV",
+      "in": 22.27,
+      "out": 24.06,
+      "subs": [
+        [
+          0.0,
+          1.98,
+          "然後看完就覺得\\N有幫助到我自己"
+        ]
+      ],
+      "auto_gain": false,
+      "gain_db": 18.2,
+      "pad": 0.4,
+      "room": "room_IMG_6609g.wav",
+      "join": true,
+      "fx": [
+        [
+          22.27,
+          24.459999999999997,
           "{\\an5\\pos(540,1350)\\fs56\\b1\\c&H5AB4D9&\\3c&H140F0B&\\bord5\\shad0\\fad(0,300)}為什麼來上課？"
         ]
       ]
@@ -175,7 +227,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 4.6,
+      "gain_db": 4.1,
       "shift_y": 150,
       "pad": 0.4,
       "room": "room_IMG_6608.wav",
@@ -205,7 +257,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 12.9,
+      "gain_db": 12.0,
       "shift_y": 140,
       "fx": [
         [
@@ -233,7 +285,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 12.9,
+      "gain_db": 12.0,
       "shift_y": 140,
       "pad": 0.4,
       "room": "room_IMG_6617.wav",
@@ -390,7 +442,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 4.6,
+      "gain_db": 5.5,
       "shift_y": 150,
       "fx": [
         [
@@ -413,7 +465,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 4.6,
+      "gain_db": 5.5,
       "shift_y": 150,
       "join": true,
       "fx": [
@@ -437,7 +489,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 4.6,
+      "gain_db": 5.5,
       "shift_y": 150,
       "pad": 0.4,
       "room": "room_IMG_6608.wav",
@@ -446,6 +498,63 @@
         [
           55.92,
           58.699999999999996,
+          "{\\an5\\pos(540,1350)\\fs56\\b1\\c&H5AB4D9&\\3c&H140F0B&\\bord5\\shad0\\fad(0,0)}印象最深的是什麼？"
+        ]
+      ]
+    },
+    {
+      "id": "#C3 變外向",
+      "src": "IMG_6609b.MOV",
+      "in": 125.9,
+      "out": 132.21,
+      "subs": [
+        [
+          0.1,
+          2.46,
+          "我這個朋友他原本是很內向"
+        ],
+        [
+          2.54,
+          4.65,
+          "然後因為這個課\\N他有變比較外向一點"
+        ],
+        [
+          4.72,
+          6.31,
+          "因為有跟很多\\N不認識的去接觸"
+        ]
+      ],
+      "auto_gain": false,
+      "gain_db": 12.0,
+      "fx": [
+        [
+          125.9,
+          132.21,
+          "{\\an5\\pos(540,1350)\\fs56\\b1\\c&H5AB4D9&\\3c&H140F0B&\\bord5\\shad0\\fad(0,0)}印象最深的是什麼？"
+        ]
+      ]
+    },
+    {
+      "id": "#C3-2",
+      "src": "IMG_6609b.MOV",
+      "in": 132.39,
+      "out": 133.86,
+      "subs": [
+        [
+          0.0,
+          1.66,
+          "因為有跟很多\\N不認識的去接觸"
+        ]
+      ],
+      "auto_gain": false,
+      "gain_db": 12.0,
+      "pad": 0.4,
+      "room": "room_IMG_6609b.wav",
+      "join": true,
+      "fx": [
+        [
+          132.39,
+          134.26000000000002,
           "{\\an5\\pos(540,1350)\\fs56\\b1\\c&H5AB4D9&\\3c&H140F0B&\\bord5\\shad0\\fad(0,300)}印象最深的是什麼？"
         ]
       ]
