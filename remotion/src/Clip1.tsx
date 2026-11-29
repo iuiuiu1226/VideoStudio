@@ -9,10 +9,10 @@ import {
 } from 'remotion';
 import {END_CARD_FRAMES, FPS, MAIN_FRAMES, SCENES, SUBS, Vis} from './clip1Data';
 
-const GOLD = '#f2c35b';
-const GOLD_SOFT = 'rgba(242,195,91,0.55)';
-const CORAL = '#ff7a59';
-const FONT = "'Noto Sans CJK TC', 'Noto Sans TC', sans-serif";
+export const GOLD = '#f2c35b';
+export const GOLD_SOFT = 'rgba(242,195,91,0.55)';
+export const CORAL = '#ff7a59';
+export const FONT = "'Noto Sans CJK TC', 'Noto Sans TC', sans-serif";
 
 // 原片右上角講者小畫面（1280x720）中，以臉為中心的方形裁切
 const CAM = {x: 1105, y: 0, size: 120};
@@ -22,7 +22,7 @@ const CAMD = 220;
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 
-const Stars: React.FC = () => {
+export const Stars: React.FC = () => {
   const frame = useCurrentFrame();
   const stars = React.useMemo(() => {
     let seed = 7;
@@ -682,7 +682,7 @@ export const Clip1: React.FC = () => {
                       boxShadow: first ? '0 0 28px rgba(242,195,91,0.45)' : undefined,
                     }}
                   >
-                    {t}
+                    <span style={{filter: first ? undefined : 'blur(9px)'}}>{t}</span>
                   </div>
                 );
               })}
