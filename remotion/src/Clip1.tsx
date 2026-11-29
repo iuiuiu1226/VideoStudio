@@ -17,6 +17,9 @@ const FONT = "'Noto Sans CJK TC', 'Noto Sans TC', sans-serif";
 // 原片右上角講者小畫面（1280x720）中，以臉為中心的方形裁切
 const CAM = {x: 1105, y: 0, size: 120};
 
+// IG Reels 安全範圍：上 260、下 440、左右各 90（1080×1920）
+const CAMD = 220;
+
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 
 const Stars: React.FC = () => {
@@ -392,7 +395,10 @@ const Case: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
   const head = interpolate(f, [0, 12], [0, 1], clamp);
   const settle = interpolate(f, [22, 44], [0, 1], clamp);
   const reveal = (i: number) => interpolate(f, [at[i] * FPS, at[i] * FPS + 10], [0, 1], clamp);
-  const tagIn = reveal(3);
+  const n = chips.length;
+  const step = n > 3 ? 88 : 125;
+  const ch = n > 3 ? 74 : 96;
+  const tagIn = reveal(n);
   return (
     <>
       <div
@@ -420,16 +426,16 @@ const Case: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
               style={{
                 position: 'absolute',
                 left: 60,
-                top: 140 + i * 125,
+                top: 142 + i * step,
                 width: 590,
-                height: 96,
+                height: ch,
                 borderRadius: 24,
                 border: `3px solid ${last ? CORAL : 'rgba(255,255,255,0.4)'}`,
                 background: last ? 'rgba(255,122,89,0.16)' : 'rgba(255,255,255,0.07)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: 52,
+                fontSize: n > 3 ? 44 : 52,
                 fontWeight: 800,
                 letterSpacing: 3,
                 opacity: r,
@@ -439,7 +445,7 @@ const Case: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
               {c}
             </div>
             {i < chips.length - 1 ? (
-              <div style={{...label(34, GOLD), left: 340, top: 236 + i * 125, opacity: reveal(i + 1)}}>▼</div>
+              <div style={{...label(26, GOLD), left: 340, top: 142 + i * step + ch - 8, opacity: reveal(i + 1)}}>▼</div>
             ) : null}
           </React.Fragment>
         );
@@ -477,9 +483,9 @@ const Visual: React.FC<{vis: Vis; f: number; total: number}> = ({vis, f, total})
     style={{
       position: 'absolute',
       left: 0,
-      top: 610,
+      top: 640,
       width: 1080,
-      height: 520,
+      height: 460,
       background: 'linear-gradient(90deg, rgba(36,24,12,0.55), rgba(14,24,56,0.7) 55%, rgba(30,22,10,0.5))',
       borderTop: `2px solid ${GOLD_SOFT}`,
       borderBottom: `2px solid ${GOLD_SOFT}`,
@@ -487,6 +493,7 @@ const Visual: React.FC<{vis: Vis; f: number; total: number}> = ({vis, f, total})
       fontFamily: FONT,
     }}
   >
+    <div style={{position: 'absolute', left: 0, top: 0, width: 1080, height: 520, transform: 'scale(0.885)', transformOrigin: 'top center'}}>
     <Mountains />
     {vis.k === 'meter' && <Meter f={f} hi={vis.hi} gap={vis.gap} />}
     {vis.k === 'case' && <Case f={f} vis={vis} />}
@@ -494,6 +501,7 @@ const Visual: React.FC<{vis: Vis; f: number; total: number}> = ({vis, f, total})
     {vis.k === 'split' && <Split f={f} />}
     {vis.k === 'virtue' && <Virtue f={f} />}
     {vis.k === 'veil' && <Veil f={f} total={total} lift={vis.lift ?? [0, 0]} tag={vis.tag} />}
+    </div>
   </div>
 );
 
@@ -526,12 +534,12 @@ export const Clip1: React.FC = () => {
       <div
         style={{
           position: 'absolute',
-          left: 64,
-          top: 118,
-          padding: '14px 32px',
+          left: 90,
+          top: 270,
+          padding: '12px 30px',
           border: `2px solid ${GOLD_SOFT}`,
           borderRadius: 999,
-          fontSize: 36,
+          fontSize: 34,
           fontWeight: 600,
           color: GOLD,
           background: 'rgba(20,24,50,0.6)',
@@ -543,11 +551,11 @@ export const Clip1: React.FC = () => {
       <div
         style={{
           position: 'absolute',
-          left: 64,
-          top: 232,
+          left: 90,
+          top: 350,
           opacity: endLocal >= 0 ? 0 : titleIn,
           transform: `translateY(${titleY}px)`,
-          fontSize: 98,
+          fontSize: 90,
           fontWeight: 900,
           lineHeight: 1.22,
           textShadow: '0 6px 24px rgba(0,0,0,0.55)',
@@ -562,10 +570,10 @@ export const Clip1: React.FC = () => {
         <div
           style={{
             position: 'absolute',
-            right: 56,
-            top: 190,
-            width: 250,
-            height: 250,
+            right: 90,
+            top: 290,
+            width: CAMD,
+            height: CAMD,
             borderRadius: '50%',
             overflow: 'hidden',
             border: `7px solid ${GOLD}`,
@@ -577,10 +585,10 @@ export const Clip1: React.FC = () => {
             src={staticFile('clip1_src.mp4')}
             style={{
               position: 'absolute',
-              width: 1280 * (250 / CAM.size),
-              height: 720 * (250 / CAM.size),
-              left: -CAM.x * (250 / CAM.size),
-              top: -CAM.y * (250 / CAM.size),
+              width: 1280 * (CAMD / CAM.size),
+              height: 720 * (CAMD / CAM.size),
+              left: -CAM.x * (CAMD / CAM.size),
+              top: -CAM.y * (CAMD / CAM.size),
               maxWidth: 'none',
             }}
           />
@@ -590,7 +598,7 @@ export const Clip1: React.FC = () => {
 
         {/* 講者字幕：半透明卡片，與中間圖像分開 */}
         {sub ? (
-          <div style={{position: 'absolute', left: 0, width: 1080, top: 1190, display: 'flex', justifyContent: 'center', opacity: subOp}}>
+          <div style={{position: 'absolute', left: 90, width: 900, top: 1140, display: 'flex', justifyContent: 'center', opacity: subOp}}>
             <div
               style={{
                 textAlign: 'center',
@@ -609,12 +617,12 @@ export const Clip1: React.FC = () => {
       </Sequence>
 
       {endLocal >= 0 ? (
-        <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
+        <div style={{position: 'absolute', left: 90, right: 90, top: 260, bottom: 440, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
           <div style={{opacity: interpolate(endLocal, [0, 14], [0, 1], clamp), textAlign: 'center', textShadow: '0 6px 24px rgba(0,0,0,0.6)'}}>
-            <div style={{fontSize: 84, fontWeight: 900, lineHeight: 1.3}}>
+            <div style={{fontSize: 76, fontWeight: 900, lineHeight: 1.3}}>
               拉低能量的<span style={{color: GOLD}}>五種行為</span>
             </div>
-            <div style={{marginTop: 50, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18}}>
+            <div style={{marginTop: 36, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14}}>
               {['說謊', '貪小便宜', '講話損人', '高傲自傲', '疑心'].map((t, i) => {
                 const r = interpolate(endLocal, [10 + i * 6, 22 + i * 6], [0, 1], clamp);
                 const first = i === 0;
@@ -624,10 +632,10 @@ export const Clip1: React.FC = () => {
                     style={{
                       opacity: r,
                       transform: `translateY(${(1 - r) * 24}px)`,
-                      minWidth: 520,
-                      padding: '10px 36px',
+                      minWidth: 480,
+                      padding: '6px 36px',
                       borderRadius: 18,
-                      fontSize: 62,
+                      fontSize: 54,
                       fontWeight: 800,
                       letterSpacing: 6,
                       color: first ? GOLD : '#fff',
@@ -641,17 +649,17 @@ export const Clip1: React.FC = () => {
                 );
               })}
             </div>
-            <div style={{marginTop: 54, fontSize: 80, fontWeight: 900, color: GOLD, opacity: interpolate(endLocal, [50, 64], [0, 1], clamp), textShadow: '0 0 30px rgba(242,195,91,0.6)'}}>
+            <div style={{marginTop: 40, fontSize: 72, fontWeight: 900, color: GOLD, opacity: interpolate(endLocal, [50, 64], [0, 1], clamp), textShadow: '0 0 30px rgba(242,195,91,0.6)'}}>
               你中了幾個？
             </div>
             <div
               style={{
                 display: 'inline-block',
-                marginTop: 56,
-                padding: '16px 40px',
+                marginTop: 44,
+                padding: '14px 36px',
                 border: `3px solid ${GOLD}`,
                 borderRadius: 999,
-                fontSize: 40,
+                fontSize: 36,
                 fontWeight: 700,
                 color: GOLD,
                 background: 'rgba(20,24,50,0.6)',
@@ -661,18 +669,18 @@ export const Clip1: React.FC = () => {
               完整直播｜YouTube 第七感宇宙智慧學
             </div>
           </div>
-        </AbsoluteFill>
+        </div>
       ) : null}
 
       <div
         style={{
           position: 'absolute',
-          left: 0,
-          width: 1080,
-          top: 1560,
+          left: 90,
+          width: 900,
+          top: 1360,
           opacity: endLocal >= 0 ? 0 : 1,
           textAlign: 'center',
-          fontSize: 38,
+          fontSize: 32,
           fontWeight: 600,
           letterSpacing: 2,
           color: 'rgba(255,255,255,0.55)',
@@ -680,7 +688,6 @@ export const Clip1: React.FC = () => {
       >
         完整直播｜YouTube 第七感宇宙智慧學
       </div>
-      <div style={{position: 'absolute', left: 0, bottom: 0, height: 6, width: (frame / (MAIN_FRAMES + END_CARD_FRAMES)) * 1080, background: GOLD}} />
     </AbsoluteFill>
   );
 };
