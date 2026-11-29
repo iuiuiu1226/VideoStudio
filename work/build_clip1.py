@@ -40,7 +40,7 @@ def trim_head(k,chars):
     while ws and n<chars:
         n+=len(norm(words[ws[0]]['w']));ws.pop(0)
 trim_head('005',1)   # 開頭的「好」
-KEEP=[10,11,12,13,6,7,44,41,43,15,17,18,19,20,21,23,25,26,27,28,29,30,33,34,51,52,53,54,57,58,60,63,65,67]
+KEEP=[10,11,12,13,6,7,44,41,43,15,17,18,19,20,21,23,25,26,27,28,29,30,31,33,34,51,52,53,54,57,58,60,63,65,67]
 KEEPS=['%03d'%k for k in KEEP]
 kw=[]   # (id, word idx)
 for k in KEEPS:
@@ -103,7 +103,7 @@ for i in range(1,len(pieces)):
     if pieces[i-1]['s']<pieces[i]['s']<pieces[i-1]['e']: 
         m=(pieces[i]['s']+pieces[i-1]['e'])/2;pieces[i]['s']=m;pieces[i-1]['e']=m
 # 在指定句子後面補自然停頓（畫面定格＋靜音），讓字幕與動畫多停一下
-PAUSE_AFTER={'030':0.5}
+PAUSE_AFTER={}   # 不再使用定格停頓（使用者覺得突兀）
 for _k,_h in PAUSE_AFTER.items():
     _e=words[idw[_k][-1]]['e']
     for p in pieces:
@@ -150,7 +150,7 @@ def brk(t):
         if ch in '，、？' and (best is None or abs(i+1-mid)<abs(best-mid)): best=i+1
     if best is None or best<4 or len(t)-best<4: best=int(mid)
     return t[:best]+'\n'+t[best:]
-SCENE_GROUPS=[[10,11,12,13],[6,7,44,41,43],[15,17,18,19,20,21],list(range(23,31)),[33,34],list(range(51,61)),[63,65,67]]
+SCENE_GROUPS=[[10,11,12,13],[6,7,44,41,43],[15,17,18,19,20,21],list(range(23,31)),[31,33,34],list(range(51,61)),[63,65,67]]
 def scene_of(k):
     n=int(k)
     for i,g in enumerate(SCENE_GROUPS):
@@ -161,7 +161,7 @@ def flush():
     if grp: cards.append(grp); grp=None
 for k in KEEPS:
     s_,e_=sent[k];t=corr[k]
-    if grp and KEEPS.index(k)>0 and KEEPS[KEEPS.index(k)-1]=='044': flush()   # 「200 以下都是低頻的」單獨一張
+    if grp and KEEPS.index(k)>0 and KEEPS[KEEPS.index(k)-1] in ('044','031'): flush()   # 「200 以下都是低頻的」單獨一張
     if grp and (scene_of(k)!=grp['sc'] or s_-grp['e']>=0.6 or grp['full']):
         flush()
     if grp is None:
