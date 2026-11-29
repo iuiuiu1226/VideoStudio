@@ -19,7 +19,9 @@ export const Cover1: React.FC = () => (
 
     {/* logo + 標籤 */}
     <div style={{position: 'absolute', left: 0, width: 1080, top: 300, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24}}>
-      <Img src={staticFile('logo.png')} style={{height: 150}} />
+      <div style={{background: '#fff', borderRadius: 30, padding: 14, boxShadow: '0 0 36px rgba(255,255,255,0.35)', display: 'flex'}}>
+        <Img src={staticFile('logo_white.png')} style={{height: 124, borderRadius: 18}} />
+      </div>
       <div
         style={{
           padding: '14px 34px',
