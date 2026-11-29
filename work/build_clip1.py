@@ -129,6 +129,7 @@ corr['017']='媽媽說：'
 corr['026']='去跟另外的男生幽會，'
 corr['025']='女方'
 corr['028']='還騙他、說謊，'
+corr['006']='說謊的意識能量差距，'
 corr['065']='是誠信、'
 corr['067']='真實。'
 corr['071']='我是哪裡的人，'
@@ -199,13 +200,13 @@ def wtime(k,needle):
     return out_of_word_start(cw[pos])
 def trig(val):
     if isinstance(val,str): return first(val)
-    if isinstance(val[1],str): return wtime(val[0],val[1])
+    if isinstance(val[1],str): return wtime(val[0],val[1])+(val[2] if len(val)>2 else 0)
     return first(val[0])+val[1]
 # --- 場景 ---
 def first(k): return sent[k][0]
 VIS=[
  {'k':'causes','a1':['013','恐懼'],'a2':['013','罪惡']},
- {'k':'meter','mk':['007','100'],'lo':['044','低頻'],'hi':['041','200'],'gap':['043','正向']},
+ {'k':'meter','mk':['007','100'],'lo':['044','低頻'],'hi':['041','200'],'gap':['041','200',0.5]},
  {'k':'case','title':'案例一','chips':['偷吃零食','被媽媽追問','怕被媽媽罵','說謊'],'tag':'恐懼','at':[['015','偷'],['017','媽媽'],['019','怕被'],['020','說謊'],['021','恐懼']]},
  {'k':'case','title':'案例二','chips':['去跟別的男生幽會','不告訴男友','還騙他、說謊'],'tag':'罪惡感','at':[['026','去跟'],['027','不跟'],['028','還騙'],['029','罪惡']]},
  {'k':'causes','a1':['034','恐懼'],'a2':['034','罪惡']},
