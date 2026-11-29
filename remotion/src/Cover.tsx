@@ -3,7 +3,7 @@ import {AbsoluteFill, Img, staticFile} from 'remotion';
 import {CORAL, FONT, GOLD, GOLD_SOFT, Stars} from './Clip1';
 
 // IG：九宮格以 3:4 裁切（中央 1080×1440，y 240–1680）；Reels 另需避開上 260、下 340 以上與左右 90
-const Frame: React.FC<{children: React.ReactNode}> = ({children}) => (
+const Frame: React.FC<{children: React.ReactNode; n?: number}> = ({children, n = 1}) => (
   <AbsoluteFill
     style={{
       background: 'radial-gradient(ellipse at 50% 20%, #101a3e 0%, #080c22 55%, #04061a 100%)',
@@ -25,8 +25,13 @@ const Frame: React.FC<{children: React.ReactNode}> = ({children}) => (
           background: 'rgba(20,24,50,0.6)',
         }}
       >
-        拉低能量的五種行為・第 1 種
+        拉低能量的五種行為・第 {n} 種
       </div>
+    </div>
+    <div style={{position: 'absolute', left: 0, width: 1080, top: 458, display: 'flex', justifyContent: 'center', gap: 22}}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <div key={i} style={{width: 20, height: 20, borderRadius: '50%', background: i === n ? GOLD : 'rgba(255,255,255,0.25)', boxShadow: i === n ? '0 0 16px rgba(242,195,91,0.9)' : undefined}} />
+      ))}
     </div>
     {children}
   </AbsoluteFill>
@@ -155,3 +160,15 @@ export const CoverF: React.FC = () => (
     <Title l1="說謊，為什麼" hi="拉低能量" l2b="？" size={112} />
   </Frame>
 );
+
+// 系列版型：固定畫面，只換對話與標題
+const Series: React.FC<{n: number; q: string; a: string; l1: string; l2a?: string; hi: string; l2b?: string}> = ({n, q, a, l1, l2a, hi, l2b}) => (
+  <Frame n={n}>
+    <Bubble left={100} top={580} width={680} fill="#ffffff" text={q} size={60} tail="l" />
+    <Bubble left={300} top={820} width={680} fill="#f2c35b" text={a} size={72} tail="r" />
+    <Title l1={l1} l2a={l2a} hi={hi} l2b={l2b} size={112} />
+  </Frame>
+);
+export const SeriesS1: React.FC = () => <Series n={1} q="零食是你吃的嗎？" a="不是我！" l1="為什麼人，" l2a="總是忍不住" hi="說謊" l2b="？" />;
+export const SeriesS2: React.FC = () => <Series n={2} q="老闆，再算便宜一點啦！" a="好啦好啦～" l1="貪小便宜，" l2a="其實是" hi="匱乏" l2b="？" />;
+export const SeriesS3: React.FC = () => <Series n={3} q="你怎麼穿成這樣？" a="我只是說說而已" l1="愛損人，" l2a="其實是" hi="不安全感" l2b="？" />;
