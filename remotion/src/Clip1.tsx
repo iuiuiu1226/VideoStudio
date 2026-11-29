@@ -3,6 +3,7 @@ import {
   AbsoluteFill,
   interpolate,
   OffthreadVideo,
+  Img,
   Sequence,
   staticFile,
   useCurrentFrame,
@@ -569,28 +570,28 @@ export const Clip1: React.FC = () => {
     >
       <Stars />
 
-      <div
-        style={{
-          position: 'absolute',
-          left: 90,
-          top: 270,
-          padding: '12px 30px',
-          border: `2px solid ${GOLD_SOFT}`,
-          borderRadius: 999,
-          fontSize: 34,
-          fontWeight: 600,
-          color: GOLD,
-          background: 'rgba(20,24,50,0.6)',
-        }}
-      >
-        拉低能量的五種行為・第 1 種
+      <div style={{position: 'absolute', left: 90, top: 262, display: 'flex', alignItems: 'center', gap: 18}}>
+        <Img src={staticFile('logo_outline.png')} style={{height: 92}} />
+        <div
+          style={{
+            padding: '12px 30px',
+            border: `2px solid ${GOLD_SOFT}`,
+            borderRadius: 999,
+            fontSize: 34,
+            fontWeight: 600,
+            color: GOLD,
+            background: 'rgba(20,24,50,0.6)',
+          }}
+        >
+          拉低能量的五種行為・第 1 種
+        </div>
       </div>
 
       <div
         style={{
           position: 'absolute',
           left: 90,
-          top: 350,
+          top: 385,
           opacity: endLocal >= 0 ? 0 : titleIn,
           transform: `translateY(${titleY}px)`,
           fontSize: 90,
@@ -609,7 +610,7 @@ export const Clip1: React.FC = () => {
           style={{
             position: 'absolute',
             right: 90,
-            top: 290,
+            top: 310,
             width: CAMD,
             height: CAMD,
             borderRadius: '50%',
