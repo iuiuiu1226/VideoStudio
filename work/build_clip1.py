@@ -102,8 +102,15 @@ for p in pieces:
 for i in range(1,len(pieces)):
     if pieces[i-1]['s']<pieces[i]['s']<pieces[i-1]['e']: 
         m=(pieces[i]['s']+pieces[i-1]['e'])/2;pieces[i]['s']=m;pieces[i-1]['e']=m
+# 在指定句子後面補自然停頓（畫面定格＋靜音），讓字幕與動畫多停一下
+PAUSE_AFTER={'030':0.5}
+for _k,_h in PAUSE_AFTER.items():
+    _e=words[idw[_k][-1]]['e']
+    for p in pieces:
+        if p['s']-0.01<=_e<=p['e']+0.2: p['hold']=_h;break
+    else: print('WARN pause target not found',_k)
 off=[];a=0
-for p in pieces: off.append(a);a+=p['e']-p['s']
+for p in pieces: off.append(a);a+=p['e']-p['s']+p.get('hold',0)
 TOTAL=a
 def s2o(t):
     for p,o in zip(pieces,off):
@@ -229,7 +236,7 @@ for sc in scenes:
         v[key]=round(trig(val)-sc['o'],3)
 HOLD=0.8
 scenes[-1]['e']=TOTAL+HOLD
-data={'total':round(TOTAL+HOLD,3),'pieces':[{'s':round(p['s'],3),'e':round(p['e'],3)} for p in pieces],
+data={'total':round(TOTAL+HOLD,3),'pieces':[{'s':round(p['s'],3),'e':round(p['e'],3),'hold':p.get('hold',0)} for p in pieces],
       'subs':[{'o':round(c['o'],3),'e':round(c['e'],3),'text':c['t']} for c in cards],
       'scenes':[{'o':round(s['o'],3),'e':round(s['e'],3),'vis':s['vis']} for s in scenes]}
 json.dump(data,open('/home/user/VideoStudio/remotion/src/clip1.json','w'),ensure_ascii=False,indent=1)
