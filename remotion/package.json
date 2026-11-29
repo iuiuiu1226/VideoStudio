@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "studio": "remotion studio src/index.ts",
-    "render:clip1": "remotion render src/index.ts Clip1 ../output/clip1_說謊.mp4"
+    "render:clip1": "remotion render src/index.ts Clip1Final ../output/clip1_說謊.mp4"
   },
   "dependencies": {
     "@remotion/cli": "4.0.250",
