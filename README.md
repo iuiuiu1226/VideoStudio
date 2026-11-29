@@ -458,6 +458,12 @@ tools/make_short.sh scripts/narration/test_3lines.txt scripts/narration/music_pr
 - 成品：同資料夾底下的「成品」子資料夾（id `1tAapoJCH3AXD3qeVh-ilhmJWmHyis_WZ`）。
   腳本等文字檔可透過 Google Drive 連接器直接存入；影片太大無法經過對話，
   改由下載頁（Artifact）上的按鈕在瀏覽器端上傳（單檔 16 MB 以內，需先輸出壓縮版）。
+- 「BK課程成片」（id `1dHAjkgs4vimImI1T99_a41y0sKp-NQgm`）：使用者自己整理的成片（檔名 `BK系列_VOLxx.mp4`＋`_封面.jpg`），原檔不刪不換。
+  2026/11/29 使用者要求把封面剪進這些成片的第 1 秒：`tools/coverize.py 成片 封面 輸出` 做出「開頭 1 秒封面（無聲）＋原片」，
+  轉 1080x1920 30 格、19.2 MB 以內，封面也嵌進 MP4；編號 1–6、9、10 共 8 部（編號 10 的封面用 `output/10_BK課堂精華_VOL04_封面.jpg`，
+  編號 5、6 的原檔是 4K 約 300 MB，轉成 1080p），檔名 `01_BK學員分享_VOL01_封面版.mp4` 這樣（新檔，不蓋原檔）。
+  Google Drive 連接器在對話裡直接上傳單檔上限 10 MB，所以放在下載頁「BK課程成片」區，由使用者按「存到雲端「BK課程成片」資料夾」
+  （頁面 EPISODES 的 `folder`／`folderName` 指定資料夾；有「8 部一起存」按鈕，中途失敗再按只補沒存到的）。
 
 ### HDR 素材
 
@@ -485,6 +491,9 @@ python3 tools/endcard.py cuts/endcard.json --font <字型資料夾> -o output/en
 
 # LINE 官方樣式 QR code（片尾用）
 python3 tools/line_qr.py --url https://lin.ee/Q2k2s7M --color black --font <字型檔> -o assets/line_qr.png
+
+# 使用者自己後製好的成片：前面接 1 秒封面、嵌入封面、壓到 20 MB 內（原片不動）
+python3 tools/coverize.py 成片.mp4 封面.jpg 輸出_封面版.mp4
 
 # 封面（固定版型，每集換 cuts/cover_volXX.json）
 python3 tools/cover.py cuts/cover_vol01.json --src <素材資料夾> --font <字型檔> -o output/cover_vol01.jpg
