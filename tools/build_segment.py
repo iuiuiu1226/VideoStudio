@@ -119,6 +119,20 @@ def merge_events(events, gap=0.1):
     return out
 
 
+def trim_overlaps(events, style="Default"):
+    """字幕不能重疊：前一則還沒收、下一則就出現時，兩則會被疊成上下兩行、位置跳掉（編號 11「然後怎麼修正你的技巧」）。
+    同一樣式（預設只管一般字幕）依開始時間排，前一則的結束時間截到下一則開始。"""
+    subs = sorted([e for e in events if e[3] == style], key=lambda x: x[0])
+    rest = [e for e in events if e[3] != style]
+    out = []
+    for k, (s, e, text, st) in enumerate(subs):
+        if k + 1 < len(subs) and e > subs[k + 1][0]:
+            e = subs[k + 1][0]
+        if e - s > 0.05:
+            out.append((s, e, text, st))
+    return out + rest
+
+
 def build_ass(events, path, style):
     header = f"""[Script Info]
 ScriptType: v4.00+
@@ -395,7 +409,7 @@ def main():
             events.append((a, b, fad + style["note"], "Note"))
 
     ass = os.path.join(tmp, "subs.ass")
-    build_ass(merge_events(events), ass, style)
+    build_ass(trim_overlaps(merge_events(events)), ass, style)
     if args.ass_only:
         shutil.copy(ass, args.ass_only)
         print(f"{args.ass_only}  {t0:.2f}s")
