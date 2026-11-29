@@ -116,18 +116,20 @@ const Hook: React.FC<{f: number}> = ({f}) => {
   );
 };
 
-const Meter: React.FC<{f: number; hi?: number; gap?: number}> = ({f, hi, gap}) => {
+const Meter: React.FC<{f: number; hi?: number; gap?: number; mk?: number; lo?: number}> = ({f, hi, gap, mk = 1.2, lo}) => {
   // 刻度 0–400：讓 100–125 與 200 臨界線之間的距離看得清楚
   const X0 = 90;
   const W = 900;
   const px = (v: number) => X0 + (v / 400) * W;
   const lineIn = interpolate(f, [0, 16], [0, 1], clamp);
-  const drop = interpolate(f, [14, 34], [0, 1], clamp);
-  const bounce = drop < 1 ? 0 : Math.sin((f - 34) / 5) * Math.max(0, 8 - (f - 34) * 0.25);
+  const mkF = mk * FPS;
+  const drop = interpolate(f, [mkF - 10, mkF + 12], [0, 1], clamp);
+  const bounce = drop < 1 ? 0 : Math.sin((f - mkF - 12) / 5) * Math.max(0, 8 - (f - mkF - 12) * 0.25);
   const markerY = interpolate(drop, [0, 1], [150, 320]) + bounce;
   const pulse = 0.6 + 0.4 * Math.sin(f / 6);
   const hiIn = hi === undefined ? 0 : interpolate(f, [hi * FPS, hi * FPS + 14], [0, 1], clamp);
   const gapIn = gap === undefined ? 0 : interpolate(f, [gap * FPS, gap * FPS + 14], [0, 1], clamp);
+  const loIn = lo === undefined ? 0 : interpolate(f, [lo * FPS, lo * FPS + 12], [0, 1], clamp);
   return (
     <>
       <div
@@ -142,7 +144,20 @@ const Meter: React.FC<{f: number; hi?: number; gap?: number}> = ({f, hi, gap}) =
           opacity: interpolate(f, [0, 12], [0, 1], clamp),
         }}
       />
-      <div style={{position: 'absolute', left: X0, top: 300, width: px(200) - X0, height: 40, borderRadius: '20px 0 0 20px', background: 'rgba(80,0,0,0.35)'}} />
+      <div
+        style={{
+          position: 'absolute',
+          left: X0,
+          top: 300,
+          width: px(200) - X0,
+          height: 40,
+          borderRadius: '20px 0 0 20px',
+          background: 'rgba(80,0,0,0.35)',
+          boxShadow: `0 0 ${34 * loIn}px rgba(255,90,60,${0.9 * loIn})`,
+          border: `3px solid rgba(255,122,89,${loIn})`,
+          boxSizing: 'border-box',
+        }}
+      />
       <div
         style={{
           position: 'absolute',
@@ -168,7 +183,17 @@ const Meter: React.FC<{f: number; hi?: number; gap?: number}> = ({f, hi, gap}) =
         }}
       />
       <div style={{...label(52, GOLD), left: px(200), top: 30, transform: 'translateX(-50%)', opacity: lineIn}}>200 臨界線</div>
-      <div style={{...label(44, 'rgba(255,255,255,0.7)'), left: (X0 + px(200)) / 2, top: 130, transform: 'translateX(-50%)', opacity: lineIn}}>低頻</div>
+      <div
+        style={{
+          ...label(44 + 8 * loIn, loIn > 0.5 ? CORAL : 'rgba(255,255,255,0.7)'),
+          left: (X0 + px(200)) / 2,
+          top: 130,
+          transform: 'translateX(-50%)',
+          opacity: lineIn,
+        }}
+      >
+        低頻
+      </div>
       <div style={{...label(52, GOLD), left: (px(200) + X0 + W) / 2, top: 125, transform: 'translateX(-50%)', opacity: hiIn, textShadow: '0 0 24px rgba(242,195,91,0.7)'}}>高頻・正向</div>
       <div
         style={{
@@ -181,6 +206,7 @@ const Meter: React.FC<{f: number; hi?: number; gap?: number}> = ({f, hi, gap}) =
           background: CORAL,
           boxShadow: `0 0 ${40 * pulse}px ${CORAL}`,
           border: '4px solid #fff',
+          opacity: drop,
         }}
       />
       <div style={{...label(52, CORAL), left: px(112.5), top: 218, transform: 'translateX(-50%)', opacity: drop}}>說謊 100–125</div>
@@ -194,8 +220,8 @@ const Meter: React.FC<{f: number; hi?: number; gap?: number}> = ({f, hi, gap}) =
   );
 };
 
-const Orb: React.FC<{cx: number; cy: number; text: string; color: string; on: boolean; f: number}> = ({cx, cy, text, color, on, f}) => {
-  const s = on ? 1 + 0.05 * Math.sin(f / 7) : 0.88;
+const Orb: React.FC<{cx: number; cy: number; text: string; color: string; vis: number; f: number}> = ({cx, cy, text, color, vis, f}) => {
+  const s = (0.6 + 0.4 * vis) * (1 + 0.04 * Math.sin(f / 7));
   return (
     <div
       style={{
@@ -206,9 +232,9 @@ const Orb: React.FC<{cx: number; cy: number; text: string; color: string; on: bo
         height: 250,
         borderRadius: '50%',
         background: `radial-gradient(circle at 35% 30%, ${color}, rgba(10,12,40,0.9) 80%)`,
-        border: `5px solid ${on ? GOLD : 'rgba(255,255,255,0.25)'}`,
-        boxShadow: on ? `0 0 50px ${color}` : 'none',
-        opacity: on ? 1 : 0.4,
+        border: `5px solid ${GOLD}`,
+        boxShadow: `0 0 ${50 * vis}px ${color}`,
+        opacity: vis,
         transform: `scale(${s})`,
         display: 'flex',
         alignItems: 'center',
@@ -225,19 +251,21 @@ const Orb: React.FC<{cx: number; cy: number; text: string; color: string; on: bo
   );
 };
 
-const Causes: React.FC<{f: number; focus: 'both' | 'fear' | 'guilt'}> = ({f, focus}) => {
-  const appear = interpolate(f, [0, 14], [0, 1], clamp);
-  const fearOn = focus !== 'guilt';
-  const guiltOn = focus !== 'fear';
+const Causes: React.FC<{f: number; a1?: number; a2?: number}> = ({f, a1 = 0, a2 = 0}) => {
+  const appear = interpolate(f, [0, 12], [0, 1], clamp);
+  const i1 = interpolate(f, [a1 * FPS, a1 * FPS + 12], [0, 1], clamp);
+  const i2 = interpolate(f, [a2 * FPS, a2 * FPS + 12], [0, 1], clamp);
+  const q = appear * (1 - Math.max(i1, i2));
   const dash = (f * 3) % 40;
   return (
-    <div style={{position: 'absolute', inset: 0, opacity: appear}}>
+    <div style={{position: 'absolute', inset: 0}}>
       <svg width="1080" height="520" style={{position: 'absolute', inset: 0}}>
-        <path d="M300 320 C300 400 420 400 470 425" stroke={fearOn ? GOLD : 'rgba(255,255,255,0.25)'} strokeWidth="6" fill="none" strokeDasharray="14 12" strokeDashoffset={-dash} />
-        <path d="M780 320 C780 400 660 400 610 425" stroke={guiltOn ? GOLD : 'rgba(255,255,255,0.25)'} strokeWidth="6" fill="none" strokeDasharray="14 12" strokeDashoffset={-dash} />
+        <path d="M300 320 C300 400 420 400 470 425" stroke={GOLD} strokeWidth="6" fill="none" strokeDasharray="14 12" strokeDashoffset={-dash} opacity={i1} />
+        <path d="M780 320 C780 400 660 400 610 425" stroke={GOLD} strokeWidth="6" fill="none" strokeDasharray="14 12" strokeDashoffset={-dash} opacity={i2} />
       </svg>
-      <Orb cx={300} cy={190} text="恐懼" color="#6a5acd" on={fearOn} f={f} />
-      <Orb cx={780} cy={190} text="罪惡感" color="#c0392b" on={guiltOn} f={f} />
+      <div style={{...label(230, GOLD), left: 540, top: 190, transform: 'translate(-50%,-50%)', opacity: q, textShadow: '0 0 40px rgba(242,195,91,0.7)', lineHeight: 1}}>？</div>
+      <Orb cx={300} cy={190} text="恐懼" color="#6a5acd" vis={i1} f={f} />
+      <Orb cx={780} cy={190} text="罪惡感" color="#c0392b" vis={i2} f={f} />
       <div
         style={{
           position: 'absolute',
@@ -255,6 +283,7 @@ const Causes: React.FC<{f: number; focus: 'both' | 'fear' | 'guilt'}> = ({f, foc
           fontSize: 62,
           fontWeight: 900,
           letterSpacing: 6,
+          opacity: appear,
         }}
       >
         說謊
@@ -263,11 +292,13 @@ const Causes: React.FC<{f: number; focus: 'both' | 'fear' | 'guilt'}> = ({f, foc
   );
 };
 
-const Split: React.FC<{f: number}> = ({f}) => {
+const Split: React.FC<{f: number; apart?: number; anx?: number}> = ({f, apart = 1, anx = 4}) => {
   const appear = interpolate(f, [0, 14], [0, 1], clamp);
-  const d = 120 + 100 * (0.5 + 0.5 * Math.sin(f / 16));
-  const jitter = Math.sin(f * 1.7) * 3;
-  const circle = (cx: number, t: string): React.CSSProperties => ({
+  const sep = interpolate(f, [apart * FPS, apart * FPS + 24], [0, 1], clamp);
+  const d = 20 + sep * (110 + 70 * (0.5 + 0.5 * Math.sin(f / 16)));
+  const jitter = sep > 0.9 ? Math.sin(f * 1.7) * 3 : 0;
+  const anxIn = interpolate(f, [anx * FPS, anx * FPS + 12], [0, 1], clamp);
+  const circle = (cx: number): React.CSSProperties => ({
     position: 'absolute',
     left: cx - 100,
     top: 250 - 100 + jitter,
@@ -286,12 +317,12 @@ const Split: React.FC<{f: number}> = ({f}) => {
   });
   return (
     <div style={{position: 'absolute', inset: 0, opacity: appear}}>
-      <div style={circle(540 - 100 - d, '說')}>說</div>
-      <div style={circle(540 + 100 + d, '做')}>做</div>
       <svg width="1080" height="520" style={{position: 'absolute', inset: 0}}>
-        <line x1={540 - d} y1={250} x2={540 + d} y2={250} stroke={CORAL} strokeWidth="6" strokeDasharray="10 16" opacity="0.9" />
+        <line x1={540 - d} y1={250} x2={540 + d} y2={250} stroke={sep > 0.2 ? CORAL : GOLD} strokeWidth="6" strokeDasharray={sep > 0.2 ? '10 16' : '0'} opacity="0.9" />
       </svg>
-      <div style={{...label(46, CORAL), left: 540, top: 425, transform: 'translateX(-50%)'}}>⚡ 焦慮不安</div>
+      <div style={circle(540 - 100 - d)}>說</div>
+      <div style={circle(540 + 100 + d)}>做</div>
+      <div style={{...label(46, CORAL), left: 540, top: 425, transform: 'translateX(-50%)', opacity: anxIn}}>⚡ 焦慮不安</div>
     </div>
   );
 };
@@ -316,10 +347,12 @@ const Sparkle: React.FC<{x: number; y: number; f: number; ph: number}> = ({x, y,
   );
 };
 
-const Virtue: React.FC<{f: number}> = ({f}) => {
-  const appear = interpolate(f, [0, 18], [0, 1], clamp);
-  const slide = interpolate(f, [0, 22], [160, 0], clamp);
-  const ring = (cx: number): React.CSSProperties => ({
+const Virtue: React.FC<{f: number; q1?: number; q2?: number}> = ({f, q1 = 1, q2 = 2}) => {
+  const appear = interpolate(f, [0, 14], [0, 1], clamp);
+  const r1 = interpolate(f, [q1 * FPS, q1 * FPS + 16], [0, 1], clamp);
+  const r2 = interpolate(f, [q2 * FPS, q2 * FPS + 16], [0, 1], clamp);
+  const q = appear * (1 - r1);
+  const ring = (cx: number, r: number): React.CSSProperties => ({
     position: 'absolute',
     left: cx - 170,
     top: 250 - 170,
@@ -329,18 +362,23 @@ const Virtue: React.FC<{f: number}> = ({f}) => {
     border: `6px solid ${GOLD}`,
     background: 'radial-gradient(circle, rgba(242,195,91,0.22), rgba(242,195,91,0.04) 70%)',
     boxShadow: '0 0 40px rgba(242,195,91,0.45)',
+    opacity: r,
+    transform: `scale(${0.7 + 0.3 * r})`,
   });
   return (
-    <div style={{position: 'absolute', inset: 0, opacity: appear}}>
-      <div style={ring(540 - 95 - slide * 0.4)} />
-      <div style={ring(540 + 95 + slide * 0.4)} />
-      <div style={{...label(70, '#fff'), left: 540 - 215, top: 250, transform: 'translate(-50%,-50%)'}}>誠信</div>
-      <div style={{...label(70, '#fff'), left: 540 + 215, top: 250, transform: 'translate(-50%,-50%)'}}>真實</div>
-      <Sparkle x={540} y={250} f={f} ph={0} />
-      <Sparkle x={420} y={130} f={f} ph={2} />
-      <Sparkle x={660} y={380} f={f} ph={4} />
-      <Sparkle x={700} y={120} f={f} ph={1} />
-      <Sparkle x={380} y={390} f={f} ph={3} />
+    <div style={{position: 'absolute', inset: 0}}>
+      <div style={{...label(230, GOLD), left: 540, top: 250, transform: 'translate(-50%,-50%)', opacity: q, textShadow: '0 0 40px rgba(242,195,91,0.7)', lineHeight: 1}}>？</div>
+      <div style={ring(540 - 95, r1)} />
+      <div style={ring(540 + 95, r2)} />
+      <div style={{...label(70, '#fff'), left: 540 - 215, top: 250, transform: 'translate(-50%,-50%)', opacity: r1}}>誠信</div>
+      <div style={{...label(70, '#fff'), left: 540 + 215, top: 250, transform: 'translate(-50%,-50%)', opacity: r2}}>真實</div>
+      <div style={{opacity: r2}}>
+        <Sparkle x={540} y={250} f={f} ph={0} />
+        <Sparkle x={420} y={130} f={f} ph={2} />
+        <Sparkle x={660} y={380} f={f} ph={4} />
+        <Sparkle x={700} y={120} f={f} ph={1} />
+        <Sparkle x={380} y={390} f={f} ph={3} />
+      </div>
     </div>
   );
 };
@@ -495,11 +533,11 @@ const Visual: React.FC<{vis: Vis; f: number; total: number}> = ({vis, f, total})
   >
     <div style={{position: 'absolute', left: 0, top: 0, width: 1080, height: 520, transform: 'scale(0.885)', transformOrigin: 'top center'}}>
     <Mountains />
-    {vis.k === 'meter' && <Meter f={f} hi={vis.hi} gap={vis.gap} />}
+    {vis.k === 'meter' && <Meter f={f} hi={vis.hi} gap={vis.gap} mk={vis.mk} lo={vis.lo} />}
     {vis.k === 'case' && <Case f={f} vis={vis} />}
-    {vis.k === 'causes' && <Causes f={f} focus={vis.focus ?? 'both'} />}
-    {vis.k === 'split' && <Split f={f} />}
-    {vis.k === 'virtue' && <Virtue f={f} />}
+    {vis.k === 'causes' && <Causes f={f} a1={vis.a1} a2={vis.a2} />}
+    {vis.k === 'split' && <Split f={f} apart={vis.apart} anx={vis.anx} />}
+    {vis.k === 'virtue' && <Virtue f={f} q1={vis.q1} q2={vis.q2} />}
     {vis.k === 'veil' && <Veil f={f} total={total} lift={vis.lift ?? [0, 0]} tag={vis.tag} />}
     </div>
   </div>

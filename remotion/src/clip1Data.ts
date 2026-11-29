@@ -11,6 +11,14 @@ export type Vis = {
   arrow?: number;
   hi?: number;
   gap?: number;
+  mk?: number;
+  lo?: number;
+  a1?: number;
+  a2?: number;
+  apart?: number;
+  anx?: number;
+  q1?: number;
+  q2?: number;
   lift?: [number, number];
 };
 export type Scene = {o: number; e: number; vis: Vis};
