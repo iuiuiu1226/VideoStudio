@@ -27,7 +27,7 @@ const Orb2: React.FC<{cx: number; cy: number; text: string; color: string; v: nu
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      fontSize: size > 240 ? 64 : 52,
+      fontSize: text.length >= 4 ? 44 : size > 240 ? 60 : 50,
       fontWeight: 900,
       letterSpacing: 3,
       textShadow: '0 4px 14px rgba(0,0,0,0.7)',
@@ -52,8 +52,8 @@ const PriceTag: React.FC<{x: number; y: number; text: string; v: number; sub?: s
       <path d="M20 40 Q20 20 40 20 H240 L320 90 L240 160 H40 Q20 160 20 140 Z" fill="rgba(242,195,91,0.16)" stroke="url(#pt)" strokeWidth="10" strokeLinejoin="round" />
       <circle cx="268" cy="90" r="12" fill="#080c22" stroke="url(#pt)" strokeWidth="6" />
     </svg>
-    <div style={{position: 'absolute', left: 36, top: sub ? 32 : 52, width: 210, textAlign: 'center', fontSize: 64, fontWeight: 900, color: GOLD, lineHeight: 1.1, textShadow: '0 4px 14px rgba(0,0,0,0.6)'}}>{text}</div>
-    {sub ? <div style={{position: 'absolute', left: 36, top: 108, width: 210, textAlign: 'center', fontSize: 34, fontWeight: 700, color: '#fff'}}>{sub}</div> : null}
+    <div style={{position: 'absolute', left: 36, top: sub ? 36 : 56, width: 210, textAlign: 'center', fontSize: 54, fontWeight: 900, color: GOLD, lineHeight: 1.1, textShadow: '0 4px 14px rgba(0,0,0,0.6)'}}>{text}</div>
+    {sub ? <div style={{position: 'absolute', left: 36, top: 108, width: 210, textAlign: 'center', fontSize: 30, fontWeight: 700, color: '#fff'}}>{sub}</div> : null}
   </div>
 );
 
@@ -96,8 +96,8 @@ const Bubble2: React.FC<{left: number; top: number; width: number; fill: string;
       left,
       top: top + (1 - v) * 24,
       width,
-      padding: '24px 40px',
-      borderRadius: 48,
+      padding: '30px 52px',
+      borderRadius: 52,
       background: fill,
       color: '#10163a',
       fontSize: size,
@@ -129,33 +129,49 @@ const Dialog: React.FC<{f: number; vis: Vis}> = ({f, vis}) => (
 );
 
 const Lack: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
+  // 冰山：水面上是看得到的「行為」，水面下才是「內在很深層的狀態」
+  const tag = ap(f, vis.b1, 14);
+  const inner = ap(f, vis.b2, 12);
+  const deep = ap(f, vis.b3, 18);
   const v1 = ap(f, vis.a1);
   const v2 = ap(f, vis.a2);
   const v3 = ap(f, vis.a3);
   const v4 = ap(f, vis.a4);
-  const q = ap(f, 0, 12) * (1 - Math.max(v1, v2));
+  const water = 175;
+  const wave = Array.from({length: 28}, (_, i) => `${i === 0 ? 'M' : 'L'} ${i * 40} ${water + Math.sin((i + f / 6) * 0.9) * 5}`).join(' ');
   return (
     <>
-      <div style={{...label(230, GOLD), left: 540, top: 190, transform: 'translate(-50%,-50%)', opacity: q, textShadow: '0 0 40px rgba(242,195,91,0.7)', lineHeight: 1}}>？</div>
-      <Orb2 cx={250} cy={180} text="渴望" color="#c0792b" v={v1} f={f} size={230} />
-      <Orb2 cx={830} cy={180} text="索取別人" color="#8a3a6a" v={v2} f={f} size={230} />
+      <div style={{position: 'absolute', left: 0, top: water, width: 1080, height: 520 - water, background: 'linear-gradient(180deg, rgba(60,120,200,0.30), rgba(10,14,40,0.0) 85%)'}} />
       <svg width="1080" height="520" style={{position: 'absolute', inset: 0}}>
-        <path d="M250 300 C250 380 400 410 470 420" stroke={GOLD} strokeWidth="7" fill="none" strokeDasharray="14 12" opacity={v3} />
-        <path d="M830 300 C830 380 680 410 610 420" stroke={GOLD} strokeWidth="7" fill="none" strokeDasharray="14 12" opacity={v3} />
+        <path d={wave} stroke="rgba(150,200,255,0.8)" strokeWidth="4" fill="none" />
+        <g opacity={deep * (1 - Math.max(v1, v2) * 0.9)}>
+          <path d="M540 150 L540 330" stroke={GOLD} strokeWidth="8" strokeDasharray="14 12" fill="none" />
+          <path d="M540 360 L508 318 L572 318 Z" fill={GOLD} />
+        </g>
+        <path d="M250 440 C250 470 420 478 470 478" stroke={GOLD} strokeWidth="6" fill="none" strokeDasharray="12 10" opacity={v3} />
+        <path d="M830 440 C830 470 660 478 610 478" stroke={GOLD} strokeWidth="6" fill="none" strokeDasharray="12 10" opacity={v3} />
         <g opacity={v4} transform={`translate(0 ${(1 - v4) * 20})`}>
-          <path d="M470 60 L610 60 L586 290 L494 290 Z" fill="rgba(242,195,91,0.06)" stroke={GOLD} strokeWidth="9" strokeLinejoin="round" />
-          <path d="M498 270 L582 270" stroke={CORAL} strokeWidth="8" strokeLinecap="round" />
+          <path d="M488 232 L592 232 L576 350 L504 350 Z" fill="rgba(242,195,91,0.06)" stroke={GOLD} strokeWidth="8" strokeLinejoin="round" />
+          <path d="M508 336 L572 336" stroke={CORAL} strokeWidth="8" strokeLinecap="round" />
         </g>
       </svg>
-      <div style={{...label(44, '#fff'), left: 540, top: 308, transform: 'translateX(-50%)', opacity: v4}}>什麼都不夠</div>
+      <div style={{...label(36, 'rgba(255,255,255,0.8)'), left: 70, top: 118, opacity: inner * 0 + tag}}>看得到的行為</div>
+      <div style={{...label(36, '#9cc8ff'), left: 70, top: 200, opacity: inner}}>內在</div>
+      <div style={{position: 'absolute', left: 540 - 125, top: 4, transform: `scale(${0.66 * (0.7 + 0.3 * tag)})`, transformOrigin: 'center top', opacity: tag}}>
+        <PriceTag x={125} y={90} text="省！" sub="貪小便宜" v={1} />
+      </div>
+      <div style={{...label(44, '#9cc8ff'), left: 580, top: 300, opacity: deep * (1 - Math.max(v1, v2))}}>很深層</div>
+      <Orb2 cx={240} cy={335} text="渴望" color="#c0792b" v={v1} f={f} size={210} />
+      <Orb2 cx={840} cy={335} text="索取別人" color="#8a3a6a" v={v2} f={f} size={210} />
+      <div style={{...label(40, '#fff'), left: 540, top: 366, transform: 'translateX(-50%)', opacity: v4}}>什麼都不夠</div>
       <div
         style={{
           position: 'absolute',
-          left: 540 - 190,
-          top: 400,
-          width: 380,
-          height: 100,
-          borderRadius: 50,
+          left: 540 - 170,
+          top: 438,
+          width: 340,
+          height: 74,
+          borderRadius: 37,
           border: `5px solid ${CORAL}`,
           background: 'rgba(255,122,89,0.18)',
           boxShadow: `0 0 ${32 * v3}px rgba(255,122,89,0.5)`,
@@ -163,7 +179,7 @@ const Lack: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          fontSize: 58,
+          fontSize: 46,
           fontWeight: 900,
           letterSpacing: 4,
         }}
@@ -295,9 +311,9 @@ const Hands: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
       style={{
         position: 'absolute',
         left: cx - 210,
-        top: 66,
+        top: 92,
         width: 420,
-        height: 296,
+        height: 262,
         borderRadius: 36,
         border: `6px solid ${hl ? GOLD : 'rgba(255,255,255,0.3)'}`,
         background: hl ? 'rgba(242,195,91,0.12)' : 'rgba(255,255,255,0.05)',
@@ -311,17 +327,17 @@ const Hands: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
         gap: 4,
       }}
     >
-      <div style={{fontSize: 130, fontWeight: 900, color: hl ? GOLD : '#fff', lineHeight: 1}}>{arrow}</div>
-      <div style={{fontSize: 58, fontWeight: 900, color: hl ? GOLD : '#fff'}}>{title}</div>
-      <div style={{fontSize: 44, fontWeight: 700, color: 'rgba(255,255,255,0.85)'}}>{sub}</div>
+      <div style={{fontSize: 84, fontWeight: 900, color: hl ? GOLD : '#fff', lineHeight: 1}}>{arrow}</div>
+      <div style={{fontSize: 48, fontWeight: 900, color: hl ? GOLD : '#fff', marginTop: 8}}>{title}</div>
+      <div style={{fontSize: 38, fontWeight: 700, color: 'rgba(255,255,255,0.85)', marginTop: 4}}>{sub}</div>
     </div>
   );
   return (
     <>
-      <div style={{...label(64, GOLD), left: 540, top: 10, transform: 'translateX(-50%)', opacity: ap(f, 0.1) * (1 - 0.0 * up)}}>施比受更有福</div>
+      <div style={{...label(52, GOLD), left: 540, top: 4, transform: 'translateX(-50%)', opacity: ap(f, 0.1)}}>施比受更有福</div>
       {card(300, up, '↑', '手心向上', '索取', false)}
       {card(780, down, '↓', '手心向下', '付出', true)}
-      <div style={{...label(58, GOLD), left: 780, top: 384, transform: 'translateX(-50%)', opacity: win, textShadow: '0 0 24px rgba(242,195,91,0.7)'}}>豐盛與自主</div>
+      <div style={{...label(50, GOLD), left: 780, top: 372, transform: 'translateX(-50%)', opacity: win, textShadow: '0 0 24px rgba(242,195,91,0.7)'}}>豐盛與自主</div>
     </>
   );
 };
@@ -481,7 +497,7 @@ export const Clip2: React.FC = () => {
             <div style={{fontSize: 76, fontWeight: 900, lineHeight: 1.3}}>
               拉低能量的<span style={{color: GOLD}}>五種行為</span>
             </div>
-            <div style={{marginTop: 36, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14}}>
+            <div style={{marginTop: 36, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12}}>
               {['說謊', '貪小便宜', '講話損人', '高傲自傲', '疑心'].map((t, i) => {
                 const r = interpolate(endLocal, [10 + i * 6, 22 + i * 6], [0, 1], clamp);
                 const first = i === 1;
@@ -492,9 +508,9 @@ export const Clip2: React.FC = () => {
                       opacity: r,
                       transform: `translateY(${(1 - r) * 24}px)`,
                       minWidth: 480,
-                      padding: '6px 36px',
+                      padding: '14px 40px',
                       borderRadius: 18,
-                      fontSize: 54,
+                      fontSize: 48,
                       fontWeight: 800,
                       letterSpacing: 6,
                       color: first ? GOLD : '#fff',

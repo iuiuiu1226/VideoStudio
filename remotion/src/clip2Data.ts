@@ -21,6 +21,9 @@ export type Vis = {
   q2?: number;
   a3?: number;
   a4?: number;
+  b1?: number;
+  b2?: number;
+  b3?: number;
   l1?: string;
   l2?: string;
   lift?: [number, number];

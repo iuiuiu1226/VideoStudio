@@ -27,7 +27,7 @@ const Orb2: React.FC<{cx: number; cy: number; text: string; color: string; v: nu
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      fontSize: text.length >= 4 ? 52 : size > 240 ? 64 : 52,
+      fontSize: text.length >= 4 ? 44 : size > 240 ? 60 : 50,
       whiteSpace: 'pre-line',
       fontWeight: 900,
       letterSpacing: 3,
@@ -47,8 +47,8 @@ const Bubble2: React.FC<{left: number; top: number; width: number; fill: string;
       left,
       top: top + (1 - v) * 24,
       width,
-      padding: '24px 40px',
-      borderRadius: 48,
+      padding: '30px 52px',
+      borderRadius: 52,
       background: fill,
       color: '#10163a',
       fontSize: size,
@@ -401,7 +401,7 @@ export const Clip3: React.FC = () => {
             <div style={{fontSize: 76, fontWeight: 900, lineHeight: 1.3}}>
               拉低能量的<span style={{color: GOLD}}>五種行為</span>
             </div>
-            <div style={{marginTop: 36, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14}}>
+            <div style={{marginTop: 36, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12}}>
               {['說謊', '貪小便宜', '講話損人', '高傲自傲', '疑心'].map((t, i) => {
                 const r = interpolate(endLocal, [10 + i * 6, 22 + i * 6], [0, 1], clamp);
                 const first = i === 2;
@@ -412,9 +412,9 @@ export const Clip3: React.FC = () => {
                       opacity: r,
                       transform: `translateY(${(1 - r) * 24}px)`,
                       minWidth: 480,
-                      padding: '6px 36px',
+                      padding: '14px 40px',
                       borderRadius: 18,
-                      fontSize: 54,
+                      fontSize: 48,
                       fontWeight: 800,
                       letterSpacing: 6,
                       color: first ? GOLD : '#fff',

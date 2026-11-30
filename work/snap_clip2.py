@@ -18,7 +18,7 @@ for i,c in enumerate(subs):
     c['e']=round(min(nxt,c['e']+0.8),3)       # 字幕卡之間不留空白（除非講者真的停很久）
     if c['e']<=c['o']: c['e']=round(c['o']+0.5,3)
 # 動畫觸發點與場景切換：先換成絕對時間、對準開口瞬間，再換回場景內的相對時間
-KEYS=('hi','gap','mk','lo','a1','a2','a3','a4','apart','anx','q1','q2')
+KEYS=('hi','gap','mk','lo','a1','a2','a3','a4','b1','b2','b3','apart','anx','q1','q2')
 abs_trig=[]
 for sc in d['scenes']:
     v=sc['vis'];t={}
