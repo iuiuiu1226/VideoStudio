@@ -240,7 +240,7 @@ const Orb: React.FC<{cx: number; cy: number; text: string; color: string; vis: n
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        fontSize: 68,
+        fontSize: 58,
         fontWeight: 900,
         letterSpacing: 4,
         color: '#fff',
@@ -281,7 +281,7 @@ const Causes: React.FC<{f: number; a1?: number; a2?: number}> = ({f, a1 = 0, a2 
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          fontSize: 62,
+          fontSize: 52,
           fontWeight: 900,
           letterSpacing: 6,
           opacity: appear,
@@ -671,7 +671,7 @@ export const Clip1: React.FC = () => {
             <div style={{fontSize: 76, fontWeight: 900, lineHeight: 1.3}}>
               拉低能量的<span style={{color: GOLD}}>五種行為</span>
             </div>
-            <div style={{marginTop: 36, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14}}>
+            <div style={{marginTop: 36, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12}}>
               {['說謊', '貪小便宜', '講話損人', '高傲自傲', '疑心'].map((t, i) => {
                 const r = interpolate(endLocal, [10 + i * 6, 22 + i * 6], [0, 1], clamp);
                 const first = i === 0;
@@ -682,9 +682,9 @@ export const Clip1: React.FC = () => {
                       opacity: r,
                       transform: `translateY(${(1 - r) * 24}px)`,
                       minWidth: 480,
-                      padding: '6px 36px',
+                      padding: '14px 40px',
                       borderRadius: 18,
-                      fontSize: 54,
+                      fontSize: 48,
                       fontWeight: 800,
                       letterSpacing: 6,
                       color: first ? GOLD : '#fff',
