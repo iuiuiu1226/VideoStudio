@@ -123,7 +123,7 @@ const Bubble2: React.FC<{left: number; top: number; width: number; fill: string;
 );
 const Dialog: React.FC<{f: number; vis: Vis}> = ({f, vis}) => (
   <>
-    <Bubble2 left={90} top={70} width={640} fill="#ffffff" text="老闆，再算便宜一點啦！" size={52} v={ap(f, vis.a1)} tail="l" />
+    <Bubble2 left={80} top={70} width={760} fill="#ffffff" text="老闆，再算便宜一點啦！" size={50} v={ap(f, vis.a1)} tail="l" />
     <Bubble2 left={330} top={290} width={620} fill="#f2c35b" text="好啦好啦～" size={64} v={ap(f, vis.a2)} tail="r" />
   </>
 );
@@ -295,9 +295,9 @@ const Hands: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
       style={{
         position: 'absolute',
         left: cx - 210,
-        top: 100,
+        top: 66,
         width: 420,
-        height: 320,
+        height: 296,
         borderRadius: 36,
         border: `6px solid ${hl ? GOLD : 'rgba(255,255,255,0.3)'}`,
         background: hl ? 'rgba(242,195,91,0.12)' : 'rgba(255,255,255,0.05)',
@@ -321,7 +321,7 @@ const Hands: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
       <div style={{...label(64, GOLD), left: 540, top: 10, transform: 'translateX(-50%)', opacity: ap(f, 0.1) * (1 - 0.0 * up)}}>施比受更有福</div>
       {card(300, up, '↑', '手心向上', '索取', false)}
       {card(780, down, '↓', '手心向下', '付出', true)}
-      <div style={{...label(64, GOLD), left: 780, top: 440, transform: 'translateX(-50%)', opacity: win, textShadow: '0 0 24px rgba(242,195,91,0.7)'}}>豐盛與自主</div>
+      <div style={{...label(58, GOLD), left: 780, top: 384, transform: 'translateX(-50%)', opacity: win, textShadow: '0 0 24px rgba(242,195,91,0.7)'}}>豐盛與自主</div>
     </>
   );
 };

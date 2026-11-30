@@ -164,7 +164,7 @@ export const CoverF: React.FC = () => (
 // 系列版型：固定畫面，只換對話與標題
 const Series: React.FC<{n: number; q: string; a: string; l1: string; l2a?: string; hi: string; l2b?: string}> = ({n, q, a, l1, l2a, hi, l2b}) => (
   <Frame n={n}>
-    <Bubble left={100} top={580} width={680} fill="#ffffff" text={q} size={60} tail="l" />
+    <Bubble left={90} top={580} width={q.length > 9 ? 820 : 680} fill="#ffffff" text={q} size={q.length > 9 ? 56 : 60} tail="l" />
     <Bubble left={300} top={820} width={680} fill="#f2c35b" text={a} size={72} tail="r" />
     <Title l1={l1} l2a={l2a} hi={hi} l2b={l2b} size={112} />
   </Frame>
