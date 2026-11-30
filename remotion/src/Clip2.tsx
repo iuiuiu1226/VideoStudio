@@ -496,14 +496,14 @@ export const Clip2: React.FC = () => {
 
         {/* 講者字幕：半透明卡片，與中間圖像分開 */}
         {sub ? (
-          <div style={{position: 'absolute', left: 90, width: 900, top: 1140, display: 'flex', justifyContent: 'center', opacity: subOp}}>
+          <div style={{position: 'absolute', left: 50, width: 980, top: 1140, display: 'flex', justifyContent: 'center', opacity: subOp}}>
             <div
               style={{
                 textAlign: 'center',
-                fontSize: 44,
+                fontSize: 48,
                 fontWeight: 600,
                 lineHeight: 1.5,
-                letterSpacing: 1,
+                letterSpacing: 0,
                 whiteSpace: 'pre-line',
                 textShadow: '0 2px 10px rgba(0,0,0,0.9), 0 0 3px rgba(0,0,0,0.9)',
               }}
