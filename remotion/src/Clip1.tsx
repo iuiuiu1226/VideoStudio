@@ -60,7 +60,7 @@ export const Stars: React.FC = () => {
   );
 };
 
-const Mountains: React.FC = () => (
+export const Mountains: React.FC = () => (
   <svg width="1080" height="520" viewBox="0 0 1080 520" style={{position: 'absolute', inset: 0, opacity: 0.2}}>
     <path d="M560 520 L700 330 L760 380 L860 250 L960 340 L1080 290 L1080 520Z" fill="#8c6a3a" />
     <path d="M700 520 L820 400 L900 440 L1000 360 L1080 400 L1080 520Z" fill="#b48a4a" />
@@ -68,7 +68,7 @@ const Mountains: React.FC = () => (
   </svg>
 );
 
-const label = (size: number, color = '#fff'): React.CSSProperties => ({
+export const label = (size: number, color = '#fff'): React.CSSProperties => ({
   position: 'absolute',
   fontSize: size,
   fontWeight: 800,

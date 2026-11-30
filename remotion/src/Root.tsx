@@ -1,6 +1,8 @@
 import {Composition} from 'remotion';
 import {Clip1} from './Clip1';
 import {Clip1Final, COVER_FRAMES} from './Final';
+import {Clip2Final, COVER_FRAMES2} from './Final2';
+import {TOTAL_FRAMES as TOTAL_FRAMES2} from './clip2Data';
 import {CoverD, CoverE, CoverF, SeriesS1, SeriesS2, SeriesS3} from './Cover';
 import {FPS, TOTAL_FRAMES} from './clip1Data';
 
@@ -15,6 +17,7 @@ export const Root: React.FC = () => (
     height={1920}
   />
   <Composition id="Clip1Final" component={Clip1Final} durationInFrames={TOTAL_FRAMES + COVER_FRAMES} fps={FPS} width={1080} height={1920} />
+  <Composition id="Clip2Final" component={Clip2Final} durationInFrames={TOTAL_FRAMES2 + COVER_FRAMES2} fps={FPS} width={1080} height={1920} />
   <Composition id="CoverD" component={CoverD} durationInFrames={1} fps={30} width={1080} height={1920} />
   <Composition id="CoverE" component={CoverE} durationInFrames={1} fps={30} width={1080} height={1920} />
   <Composition id="SeriesS1" component={SeriesS1} durationInFrames={1} fps={30} width={1080} height={1920} />
