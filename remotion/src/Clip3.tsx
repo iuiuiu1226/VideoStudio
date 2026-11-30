@@ -381,9 +381,9 @@ export const Clip3: React.FC = () => {
             <div
               style={{
                 textAlign: 'center',
-                fontSize: 48,
+                fontSize: 54,
                 fontWeight: 600,
-                lineHeight: 1.5,
+                lineHeight: 1.45,
                 letterSpacing: 0,
                 whiteSpace: 'pre-line',
                 textShadow: '0 2px 10px rgba(0,0,0,0.9), 0 0 3px rgba(0,0,0,0.9)',
