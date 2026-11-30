@@ -209,7 +209,6 @@ const Lack: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
         const op = h * (ph < 0.8 ? 1 : Math.max(0, 1 - (ph - 0.8) * 5));
         return <div key={i} style={{position: 'absolute', left: 540 - 24 + (i % 2 ? 14 : -14), top: y - 24, width: 48, height: 48, borderRadius: '50%', background: 'radial-gradient(circle at 35% 30%, #ffe08a, #d99a1e)', boxShadow: '0 0 16px rgba(242,195,91,0.7)', opacity: op, transform: `scale(${sc})`}} />;
       })}
-      <div style={{...label(64, '#fff'), left: 540, top: 408, transform: 'translateX(-50%)', opacity: h}}>什麼都不夠</div>
     </>
   );
 };
