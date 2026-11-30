@@ -11,23 +11,6 @@
   },
   "clips": [
     {
-      "id": "#A3 提問",
-      "src": "IMG_8229b.MOV",
-      "in": 35.45,
-      "out": 37.15,
-      "subs": [
-        [
-          0.0,
-          1.95,
-          "那什麼是能量？"
-        ]
-      ],
-      "auto_gain": false,
-      "gain_db": 15.3,
-      "pad": 0.4,
-      "room": "room_IMG_8229.wav"
-    },
-    {
       "id": "#D2 光譜",
       "src": "IMG_8232.MOV",
       "in": 4.75,
