@@ -129,35 +129,40 @@ const Dialog: React.FC<{f: number; vis: Vis}> = ({f, vis}) => (
 );
 
 const Lack: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
-  // 每一步只留一個主角，下一步出現時上一步淡出（避免所有元素疊在最後的畫面）
-  const A = (x?: number) => ap(f, x, 10);
-  const p1 = A(vis.b1) * (1 - A(vis.b2));
-  const p2 = A(vis.b2) * (1 - A(vis.a1));
-  const arrow = A(vis.b3);
-  const p3 = A(vis.a1) * (1 - A(vis.a3));
+  // 三個連續動作：1. 往下鑽（行為→內在→很深層） 2. 兩顆球合併成「匱乏」 3. 匱乏變成無底洞
+  const A = (x?: number, d = 10) => ap(f, x, d);
+  const intro = A(vis.b1, 14);
+  const dive = A(vis.b2, 28);
+  const arrow = A(vis.b3, 18);
+  const gone = A(vis.a1, 14);
   const o1 = A(vis.a1);
   const o2 = A(vis.a2);
-  const p4 = A(vis.a3) * (1 - A(vis.a4));
-  const p5 = A(vis.a4);
+  const m = A(vis.a3, 24);
+  const h = A(vis.a4, 28);
   const wave = Array.from({length: 28}, (_, i) => `${i === 0 ? 'M' : 'L'} ${i * 40} ${300 + Math.sin((i + f / 6) * 0.9) * 5}`).join(' ');
+  const pillW = 500 * (1 - h) + 270 * h;
+  const pillH = 140 * (1 - h) + 270 * h;
+  const coins = [0, 1, 2, 3];
   return (
     <>
-      {/* 1. 行為：水面上看得到的 */}
-      <div style={{position: 'absolute', inset: 0, opacity: p1}}>
-        <div style={{position: 'absolute', left: 0, top: 300, width: 1080, height: 220, background: 'linear-gradient(180deg, rgba(60,120,200,0.32), rgba(10,14,40,0) 90%)'}} />
-        <svg width="1080" height="520" style={{position: 'absolute', inset: 0}}>
-          <path d={wave} stroke="rgba(150,200,255,0.85)" strokeWidth="4" fill="none" />
-        </svg>
+      {/* 水面與深處：同一片背景，往下鑽時整個變深 */}
+      <div style={{position: 'absolute', left: 0, top: 300, width: 1080, height: 220, background: 'linear-gradient(180deg, rgba(60,120,200,0.32), rgba(10,14,40,0) 90%)', opacity: intro * (1 - dive)}} />
+      <svg width="1080" height="520" style={{position: 'absolute', inset: 0, opacity: intro * (1 - dive)}}>
+        <path d={wave} stroke="rgba(150,200,255,0.85)" strokeWidth="4" fill="none" />
+      </svg>
+      <div style={{position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(60,120,200,0.30), rgba(10,14,40,0.12))', opacity: dive}} />
+
+      {/* 行為：標籤隨著往下鑽往上移走 */}
+      <div style={{position: 'absolute', inset: 0, opacity: intro * (1 - dive), transform: `translateY(${-dive * 260}px)`}}>
         <div style={{position: 'absolute', left: 540 - 170, top: 50, transform: 'scale(0.95)', transformOrigin: 'center top'}}>
           <PriceTag x={170} y={90} text="省！" sub="貪小便宜" v={1} />
         </div>
         <div style={{...label(42, 'rgba(255,255,255,0.85)'), left: 540, top: 245, transform: 'translateX(-50%)'}}>看得到的行為</div>
       </div>
 
-      {/* 2. 內在・很深層：往下鑽 */}
-      <div style={{position: 'absolute', inset: 0, opacity: p2}}>
-        <div style={{position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(60,120,200,0.30), rgba(10,14,40,0.1))'}} />
-        <div style={{...label(92, '#bfe0ff'), left: 540, top: 70, transform: 'translateX(-50%)'}}>內在</div>
+      {/* 內在・很深層 */}
+      <div style={{position: 'absolute', inset: 0, opacity: (1 - gone), transform: `translateY(${(1 - dive) * 160}px)`}}>
+        <div style={{...label(92, '#bfe0ff'), left: 540, top: 70, transform: 'translateX(-50%)', opacity: dive}}>內在</div>
         <svg width="1080" height="520" style={{position: 'absolute', inset: 0}}>
           <g opacity={arrow}>
             <path d="M540 190 L540 330" stroke={GOLD} strokeWidth="9" strokeDasharray="16 12" fill="none" />
@@ -167,45 +172,44 @@ const Lack: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
         <div style={{...label(92, GOLD), left: 540, top: 385, transform: 'translateX(-50%)', opacity: arrow}}>很深層</div>
       </div>
 
-      {/* 3. 渴望、索取別人 */}
-      <div style={{position: 'absolute', inset: 0, opacity: p3}}>
-        <Orb2 cx={290} cy={250} text="渴望" color="#c0792b" v={o1} f={f} size={260} />
-        <Orb2 cx={790} cy={250} text="索取別人" color="#8a3a6a" v={o2} f={f} size={260} />
-      </div>
+      {/* 渴望、索取別人 → 往中間靠攏，合併成「匱乏」 */}
+      <Orb2 cx={290 + 250 * m} cy={250} text="渴望" color="#c0792b" v={o1 * (1 - m)} f={f} size={260 - 60 * m} />
+      <Orb2 cx={790 - 250 * m} cy={250} text="索取別人" color="#8a3a6a" v={o2 * (1 - m)} f={f} size={260 - 60 * m} />
 
-      {/* 4. 匱乏 */}
-      <div style={{position: 'absolute', inset: 0, opacity: p4}}>
-        <div
-          style={{
-            position: 'absolute',
-            left: 540 - 250,
-            top: 250 - 70,
-            width: 500,
-            height: 140,
-            borderRadius: 70,
-            border: `6px solid ${CORAL}`,
-            background: 'rgba(255,122,89,0.18)',
-            boxShadow: '0 0 50px rgba(255,122,89,0.55)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 84,
-            fontWeight: 900,
-            letterSpacing: 8,
-          }}
-        >
-          匱乏
-        </div>
-      </div>
-
-      {/* 5. 什麼都不夠：空杯子 */}
-      <div style={{position: 'absolute', inset: 0, opacity: p5}}>
-        <svg width="1080" height="520" style={{position: 'absolute', inset: 0}}>
-          <path d="M470 80 L610 80 L588 330 L492 330 Z" fill="rgba(242,195,91,0.06)" stroke={GOLD} strokeWidth="9" strokeLinejoin="round" />
-          <path d="M496 310 L584 310" stroke={CORAL} strokeWidth="9" strokeLinecap="round" />
+      {/* 匱乏 → 無底洞 */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 540 - pillW / 2,
+          top: 250 - pillH / 2,
+          width: pillW,
+          height: pillH,
+          borderRadius: pillH / 2,
+          border: `6px solid ${h > 0.5 ? GOLD : CORAL}`,
+          background: h > 0.3 ? `radial-gradient(circle, rgba(0,0,0,${0.55 + 0.4 * h}) 35%, rgba(20,24,60,0.9) 100%)` : 'rgba(255,122,89,0.18)',
+          boxShadow: h > 0.3 ? `inset 0 0 60px #000, 0 0 40px rgba(242,195,91,0.45)` : '0 0 50px rgba(255,122,89,0.55)',
+          opacity: m,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflow: 'hidden',
+        }}
+      >
+        <div style={{fontSize: 84, fontWeight: 900, letterSpacing: 8, opacity: 1 - h, whiteSpace: 'nowrap'}}>匱乏</div>
+        <svg width="270" height="270" style={{position: 'absolute', opacity: h}}>
+          {[110, 80, 50, 22].map((r, i) => (
+            <ellipse key={i} cx="135" cy="135" rx={r} ry={r * 0.82} fill="none" stroke={`rgba(242,195,91,${0.12 + 0.12 * i})`} strokeWidth="3" />
+          ))}
         </svg>
-        <div style={{...label(64, '#fff'), left: 540, top: 365, transform: 'translateX(-50%)'}}>什麼都不夠</div>
       </div>
+      {coins.map((i) => {
+        const ph = ((f / 34 + i / coins.length) % 1);
+        const y = -40 + ph * 290;
+        const sc = ph < 0.62 ? 1 : Math.max(0.15, 1 - (ph - 0.62) * 2.4);
+        const op = h * (ph < 0.8 ? 1 : Math.max(0, 1 - (ph - 0.8) * 5));
+        return <div key={i} style={{position: 'absolute', left: 540 - 24 + (i % 2 ? 14 : -14), top: y - 24, width: 48, height: 48, borderRadius: '50%', background: 'radial-gradient(circle at 35% 30%, #ffe08a, #d99a1e)', boxShadow: '0 0 16px rgba(242,195,91,0.7)', opacity: op, transform: `scale(${sc})`}} />;
+      })}
+      <div style={{...label(64, '#fff'), left: 540, top: 408, transform: 'translateX(-50%)', opacity: h}}>什麼都不夠</div>
     </>
   );
 };
