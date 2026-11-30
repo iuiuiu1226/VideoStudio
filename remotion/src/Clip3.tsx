@@ -27,7 +27,8 @@ const Orb2: React.FC<{cx: number; cy: number; text: string; color: string; v: nu
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      fontSize: size > 240 ? 64 : 52,
+      fontSize: text.length >= 4 ? 52 : size > 240 ? 64 : 52,
+      whiteSpace: 'pre-line',
       fontWeight: 900,
       letterSpacing: 3,
       textShadow: '0 4px 14px rgba(0,0,0,0.7)',
@@ -178,6 +179,7 @@ const ChipsV: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
           fontSize: 54,
           fontWeight: 900,
           lineHeight: 1.2,
+          whiteSpace: 'pre-line',
           opacity: tagIn,
           transform: `scale(${0.6 + 0.4 * tagIn})`,
           textShadow: '0 4px 14px rgba(0,0,0,0.7)',
@@ -218,7 +220,7 @@ const Virtue3: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
       <div style={ring(330, r1)} />
       <div style={ring(750, r2)} />
       <div style={{...label(70, '#fff'), left: 330, top: 190, transform: 'translate(-50%,-50%)', opacity: r1}}>{vis.l1}</div>
-      <div style={{...label(52, '#fff'), left: 750, top: 190, transform: 'translate(-50%,-50%)', opacity: r2, textAlign: 'center'}}>{vis.l2}</div>
+      <div style={{...label(50, '#fff'), left: 750, top: 190, transform: 'translate(-50%,-50%)', opacity: r2, textAlign: 'center', whiteSpace: 'pre-line', lineHeight: 1.2}}>{vis.l2}</div>
       {cap(50, c1, vis.l3 ?? '')}
       {cap(550, c2, vis.tag ?? '')}
       <div style={{opacity: r2}}>
@@ -235,14 +237,14 @@ const Love: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
   const heart = ap(f, vis.a3, 14);
   return (
     <>
-      <div style={{position: 'absolute', left: 360 - 170, top: 240 - 170, width: 340, height: 340, borderRadius: '50%', border: `7px solid ${GOLD}`, background: 'radial-gradient(circle, rgba(242,195,91,0.25), rgba(242,195,91,0.04) 70%)', boxShadow: `0 0 ${60 * big}px rgba(242,195,91,0.6)`, opacity: big, transform: `scale(${(0.7 + 0.3 * big) * (1 + 0.03 * heart * Math.sin(f / 6))})`}} />
-      <div style={{...label(64, '#fff'), left: 360, top: 210, transform: 'translate(-50%,-50%)', opacity: big}}>接納</div>
-      <div style={{...label(60, GOLD), left: 360, top: 290, transform: 'translate(-50%,-50%)', opacity: big}}>350</div>
-      <div style={{position: 'absolute', left: 790 - 105, top: 270 - 105, width: 210, height: 210, borderRadius: '50%', border: '5px solid rgba(255,255,255,0.35)', background: 'rgba(255,255,255,0.05)', opacity: small * (1 - 0.35 * heart), transform: `scale(${0.7 + 0.3 * small})`}} />
-      <div style={{...label(40, 'rgba(255,255,255,0.8)'), left: 790, top: 250, transform: 'translate(-50%,-50%)', opacity: small * (1 - 0.35 * heart)}}>自私的愛</div>
-      <div style={{...label(52, 'rgba(255,255,255,0.8)'), left: 790, top: 305, transform: 'translate(-50%,-50%)', opacity: small * (1 - 0.35 * heart)}}>125</div>
+      <div style={{position: 'absolute', left: 360 - 150, top: 215 - 150, width: 300, height: 300, borderRadius: '50%', border: `7px solid ${GOLD}`, background: 'radial-gradient(circle, rgba(242,195,91,0.25), rgba(242,195,91,0.04) 70%)', boxShadow: `0 0 ${60 * big}px rgba(242,195,91,0.6)`, opacity: big, transform: `scale(${(0.7 + 0.3 * big) * (1 + 0.03 * heart * Math.sin(f / 6))})`}} />
+      <div style={{...label(64, '#fff'), left: 360, top: 185, transform: 'translate(-50%,-50%)', opacity: big}}>接納</div>
+      <div style={{...label(60, GOLD), left: 360, top: 262, transform: 'translate(-50%,-50%)', opacity: big}}>350</div>
+      <div style={{position: 'absolute', left: 790 - 105, top: 245 - 105, width: 210, height: 210, borderRadius: '50%', border: '5px solid rgba(255,255,255,0.35)', background: 'rgba(255,255,255,0.05)', opacity: small * (1 - 0.35 * heart), transform: `scale(${0.7 + 0.3 * small})`}} />
+      <div style={{...label(40, 'rgba(255,255,255,0.8)'), left: 790, top: 225, transform: 'translate(-50%,-50%)', opacity: small * (1 - 0.35 * heart)}}>自私的愛</div>
+      <div style={{...label(52, 'rgba(255,255,255,0.8)'), left: 790, top: 280, transform: 'translate(-50%,-50%)', opacity: small * (1 - 0.35 * heart)}}>125</div>
       <div style={{...label(120, '#ff6b8b'), left: 360, top: -20, transform: `translateX(-50%) scale(${0.6 + 0.4 * heart})`, opacity: heart, textShadow: '0 0 30px rgba(255,107,139,0.7)'}}>♥</div>
-      <div style={{...label(64, GOLD), left: 540, top: 430, transform: 'translateX(-50%)', opacity: heart, textShadow: '0 0 24px rgba(242,195,91,0.7)'}}>慈悲的愛</div>
+      <div style={{...label(64, GOLD), left: 540, top: 392, transform: 'translateX(-50%)', opacity: heart, textShadow: '0 0 24px rgba(242,195,91,0.7)'}}>慈悲的愛</div>
     </>
   );
 };
