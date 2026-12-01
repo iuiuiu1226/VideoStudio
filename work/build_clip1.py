@@ -252,6 +252,9 @@ for i,g in enumerate(SCENE_GROUPS):
     o=0 if i==0 else first(firstk)
     # 場景切換與字幕卡同步（不提早進場）
     scenes.append({'o':o,'vis':json.loads(json.dumps(VIS[i]))})
+DELAY={4:1.3}   # 第 4 個場景延後切換：讓前一個動畫（案例二）多停留，「也是因為怕嘛」之後不要立刻換
+for _i,_d in DELAY.items():
+    scenes[_i]['o']+=_d;scenes[_i]['nosnap']=True
 for i,sc in enumerate(scenes): sc['e']=scenes[i+1]['o'] if i+1<len(scenes) else TOTAL
 for sc in scenes:
     v=sc['vis']
@@ -264,7 +267,7 @@ HOLD=0.8
 scenes[-1]['e']=TOTAL+HOLD
 data={'total':round(TOTAL+HOLD,3),'pieces':[{'s':round(p['s'],3),'e':round(p['e'],3),'hold':p.get('hold',0)} for p in pieces],
       'subs':[{'o':round(c['o'],3),'e':round(c['e'],3),'text':c['t']} for c in cards],
-      'scenes':[{'o':round(s['o'],3),'e':round(s['e'],3),'vis':s['vis']} for s in scenes]}
+      'scenes':[dict({'o':round(s['o'],3),'e':round(s['e'],3),'vis':s['vis']},**({'nosnap':True} if s.get('nosnap') else {})) for s in scenes]}
 json.dump(data,open('/home/user/VideoStudio/remotion/src/clip1.json','w'),ensure_ascii=False,indent=1)
 json.dump(data,open(S+'clip1_plan.json','w'),ensure_ascii=False,indent=1)
 print('pieces',len(pieces),'total %.1fs'%TOTAL,'cards',len(cards))

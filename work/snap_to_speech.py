@@ -27,7 +27,7 @@ for sc in d['scenes']:
     if 'at' in v: t['at']=[sc['o']+x+DELAY for x in v['at']]
     abs_trig.append(t)
 for i,sc in enumerate(d['scenes']):
-    if i>0:
+    if i>0 and not sc.get('nosnap'):
         near=min(subs,key=lambda c:abs(c['o']-sc['o']))
         sc['o']=round(near['o'] if abs(near['o']-sc['o'])<0.6 else snap(sc['o']),3)   # 場景切換對齊字幕卡
 for i,sc in enumerate(d['scenes']):
