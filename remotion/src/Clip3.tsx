@@ -157,7 +157,6 @@ const ChipsV: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
             >
               {c}
             </div>
-            {i < n - 1 ? <div style={{...label(26, GOLD), left: 340, top: 140 + i * 118 + 82, opacity: ap(f, at[i + 1], 10)}}>▼</div> : null}
           </React.Fragment>
         );
       })}
