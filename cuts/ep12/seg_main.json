@@ -580,7 +580,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 6.0,
+      "gain_db": 5.3,
       "shift_y": 50,
       "pad": 0.4,
       "room": "room_IMG_8390h.wav",
