@@ -4,6 +4,7 @@
   "scripts": {
     "studio": "remotion studio src/index.ts",
     "render:clip3": "remotion render src/index.ts Clip3Final ../output/clip3_講話損人.mp4",
+    "render:clip5": "remotion render src/index.ts Clip5Final ../output/clip5_疑心.mp4",
     "render:clip4": "remotion render src/index.ts Clip4Final ../output/clip4_高傲自傲.mp4",
     "render:clip2": "remotion render src/index.ts Clip2Final ../output/clip2_貪小便宜.mp4",
     "render:clip1": "remotion render src/index.ts Clip1Final ../output/clip1_說謊.mp4"
