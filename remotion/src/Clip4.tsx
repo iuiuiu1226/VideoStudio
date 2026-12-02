@@ -123,6 +123,7 @@ const Meter4: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
       <div style={{...label(44, GOLD), left: (px(200) + X0 + W) / 2, top: 120, transform: 'translateX(-50%)', opacity: base}}>高頻・正向</div>
       <div style={{position: 'absolute', left: px(175) - 24, top: 320 - 24 + (1 - dropT) * -110 + bounce, width: 48, height: 48, borderRadius: '50%', background: CORAL, boxShadow: `0 0 ${36 * dropT * (0.6 + 0.4 * Math.sin(f / 6))}px ${CORAL}`, border: '4px solid #fff', opacity: dropT * faded}} />
       <div style={{...label(48, '#fff'), left: px(175) - 115, top: 205, transform: 'translateX(-50%)', opacity: dropT * faded, whiteSpace: 'nowrap'}}>驕傲 <span style={{color: CORAL}}>175</span></div>
+      <div style={{...label(52, '#fff'), left: (px(200) + px(310)) / 2 + 40, top: 205, transform: `translateX(-50%) scale(${0.85 + 0.15 * lab})`, opacity: lab, whiteSpace: 'nowrap'}}>謙遜・自信</div>
       <div style={{...label(52, GOLD), left: (px(200) + px(310)) / 2, top: 385, transform: `translateX(-50%) scale(${0.85 + 0.15 * lab})`, opacity: lab, textShadow: '0 0 24px rgba(242,195,91,0.7)', whiteSpace: 'nowrap'}}>200 至 310</div>
     </>
   );
