@@ -95,7 +95,7 @@ const Hook4: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
         <polygon points="975,40 995,105 925,85" fill={GOLD} opacity={rise} />
       </svg>
       <Bubble2 left={90} top={70} width={400} fill="#ffffff" text="你好棒！" size={72} v={Math.max(bub, 0)} tail="l" />
-      <div style={{...label(58, GOLD), left: 560, top: 150 - 20 * (1 - rise), opacity: rise, textShadow: '0 0 24px rgba(242,195,91,0.7)', whiteSpace: 'nowrap'}}>尾巴翹起來</div>
+      <div style={{...label(56, GOLD), left: 530, top: 80 - 16 * (1 - rise), opacity: rise, textShadow: '0 0 24px rgba(242,195,91,0.7)', whiteSpace: 'pre-line', lineHeight: 1.25}}>{'尾巴\n翹起來'}</div>
     </>
   );
 };
