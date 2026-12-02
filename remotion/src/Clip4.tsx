@@ -92,7 +92,6 @@ const Hook4: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
         <line x1="90" y1="400" x2="90" y2="60" stroke="rgba(255,255,255,0.35)" strokeWidth="4" opacity={flat} />
         <path d="M90 372 L200 366 L320 372 L430 368" stroke="#bfe3ff" strokeWidth="10" fill="none" strokeLinecap="round" strokeDasharray={L1} strokeDashoffset={L1 * (1 - flat)} opacity={flat} />
         <path d="M430 368 C560 366 640 330 720 230 C790 140 860 100 950 70" stroke={GOLD} strokeWidth="14" fill="none" strokeLinecap="round" strokeDasharray={L2} strokeDashoffset={L2 * (1 - rise)} opacity={rise} style={{filter: 'drop-shadow(0 0 14px rgba(242,195,91,0.8))'}} />
-        <polygon points="975,40 995,105 925,85" fill={GOLD} opacity={rise} />
       </svg>
       <Bubble2 left={90} top={70} width={400} fill="#ffffff" text="你好棒！" size={72} v={Math.max(bub, 0)} tail="l" />
       <div style={{...label(56, GOLD), left: 530, top: 80 - 16 * (1 - rise), opacity: rise, textShadow: '0 0 24px rgba(242,195,91,0.7)', whiteSpace: 'pre-line', lineHeight: 1.25}}>{'尾巴\n翹起來'}</div>
