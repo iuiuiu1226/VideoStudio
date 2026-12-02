@@ -171,4 +171,5 @@ const Series: React.FC<{n: number; q: string; a: string; l1: string; l2a?: strin
 );
 export const SeriesS1: React.FC = () => <Series n={1} q="零食是你吃的嗎？" a="不是我！" l1="為什麼人，" l2a="總是忍不住" hi="說謊" l2b="？" />;
 export const SeriesS2: React.FC = () => <Series n={2} q="老闆，再算便宜一點啦！" a="好啦好啦～" l1="貪小便宜，" l2a="其實是" hi="匱乏" l2b="？" />;
+export const SeriesS4: React.FC = () => <Series n={4} q="我怎麼可能會錯？" a="聽我的就對了" l1="高傲自傲，" l2a="其實是" hi="脆弱" l2b="？" />;
 export const SeriesS3: React.FC = () => <Series n={3} q="你怎麼穿成這樣？" a="我只是說說而已" l1="愛損人，" l2a="其實是" hi="不安全感" l2b="？" />;
