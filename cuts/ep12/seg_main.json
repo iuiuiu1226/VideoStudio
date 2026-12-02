@@ -28,7 +28,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 3.9,
+      "gain_db": 5.0,
       "shift_y": 60,
       "fx": [
         [
@@ -61,7 +61,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 3.9,
+      "gain_db": 5.0,
       "shift_y": 60,
       "pad": 0.3,
       "room": "room_IMG_8386.wav",
@@ -118,7 +118,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 3.5,
+      "gain_db": 3.9,
       "shift_y": 60,
       "pad": 0.4,
       "room": "room_IMG_8386.wav",
