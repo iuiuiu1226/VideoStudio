@@ -542,7 +542,8 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 6.6,
+      "gain_db": 6.8,
+      "shift_y": 50,
       "pad": 0.4,
       "room": "room_IMG_8390h.wav",
       "fx": [
@@ -586,7 +587,8 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 6.6,
+      "gain_db": 6.8,
+      "shift_y": 50,
       "pad": 0.4,
       "room": "room_IMG_8390h.wav",
       "fx": [
@@ -625,7 +627,8 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 6.6,
+      "gain_db": 6.8,
+      "shift_y": 50,
       "hold": 1.2,
       "room": "room_IMG_8390h.wav",
       "fx": [
