@@ -417,7 +417,7 @@ def main():
     if style.get("loudness") == "linear":
         # 線性響度：先只跑聲音量整支響度，再整體套一個固定增益＋限幅，逐段的大小關係原樣保留
         # （預設的 loudnorm 是動態的，會把每段各自拉回目標，gain_db 微調會被抵銷）
-        achains = [ch for ch in chains if ":a]" in ch]
+        achains = [ch for ch in chains if ":a]" in ch or "amix=" in ch]   # 補停頓的背景聲混音（[s][r]amix→[a]）也要帶進來
         probe = ";".join(achains) + ";" + audio_join("[aj]") + ";[aj]ebur128[am]"
         r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", *inputs, "-filter_complex", probe,
                             "-map", "[am]", "-f", "null", "-"], capture_output=True, text=True)
