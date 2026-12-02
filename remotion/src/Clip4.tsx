@@ -141,7 +141,7 @@ const Meter4: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
 const Spike4: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
   const bub = ap(f, vis.a1, 12); // 批評
   const spike = ap(f, vis.a2, 14); // 毛豎起來
-  const pill = ap(f, vis.a3, 14); // 準備爭奪
+  const pill = ap(f, vis.a3, 14); // 準備爭鬥
   const CX = 740;
   const CY = 205;
   const shake = spike > 0.9 ? Math.sin(f * 1.3) * 3 : 0;
@@ -160,7 +160,7 @@ const Spike4: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
         <circle cx={CX + shake} cy={CY} r="112" fill="rgba(255,122,89,0.2)" stroke={GOLD} strokeWidth="6" />
       </svg>
       <div style={{...label(70, '#fff'), left: CX + shake, top: CY, transform: 'translate(-50%,-50%)'}}>他</div>
-      <div style={{position: 'absolute', left: 540 - 270, top: 400, width: 540, height: 80, borderRadius: 40, border: `4px solid ${CORAL}`, background: 'rgba(255,122,89,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 46, fontWeight: 900, letterSpacing: 3, opacity: pill, transform: `translateY(${(1 - pill) * 20}px)`}}>準備跟人爭奪</div>
+      <div style={{position: 'absolute', left: 540 - 270, top: 400, width: 540, height: 80, borderRadius: 40, border: `4px solid ${CORAL}`, background: 'rgba(255,122,89,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 46, fontWeight: 900, letterSpacing: 3, opacity: pill, transform: `translateY(${(1 - pill) * 20}px)`}}>準備跟人爭鬥</div>
     </>
   );
 };
@@ -221,7 +221,7 @@ const NoNeed4: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
       <div style={{position: 'absolute', left: 140, top: 140, width: 800, height: 100, borderRadius: 28, border: `5px solid ${CORAL}`, background: 'rgba(255,122,89,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 56, fontWeight: 900, letterSpacing: 4, opacity: p1, transform: `translateY(${(1 - p1) * -20}px)`}}>貶低別人</div>
       <div style={{...label(44, 'rgba(255,255,255,0.85)'), left: 540, top: 252, transform: 'translateX(-50%)', opacity: p2, whiteSpace: 'nowrap'}}>▼ 來 ▼</div>
       <div style={{position: 'absolute', left: 140, top: 320, width: 800, height: 100, borderRadius: 28, border: '5px solid rgba(255,255,255,0.55)', background: 'rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 56, fontWeight: 900, letterSpacing: 4, opacity: p2, transform: `translateY(${(1 - p2) * 20}px)`}}>證明自己</div>
-      <div style={{...label(250, '#ff4d4d'), left: 540, top: 235, transform: `translate(-50%,-50%) scale(${1.5 - 0.5 * x})`, opacity: x * 0.9, textShadow: '0 0 40px rgba(255,60,60,0.8)', lineHeight: 1}}>✗</div>
+      <div style={{...label(110, '#ff4d4d'), left: 800, top: 280, transform: `translate(-50%,-50%) scale(${1.4 - 0.4 * x})`, opacity: x, textShadow: '0 0 30px rgba(255,60,60,0.8)', lineHeight: 1}}>✗</div>
     </>
   );
 };
