@@ -154,14 +154,15 @@ const Spike4: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
 };
 
 const Shell4: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
-  const ring = ap(f, vis.a1, 16); // 外在看似很強大
-  const strong = ring;
+  const ring = ap(f, 0.05, 16); // 很多人（這個頻率）
+  const strong = ap(f, vis.a1, 14); // 外在看似很強大
   const hit = ap(f, vis.a3, 12); // 質疑
   const dmg = ap(f, vis.a4, 14); // 影響內在
   const CX = 300;
   const CY = 215;
   return (
     <>
+      <div style={{...label(40, GOLD), left: CX, top: 22, transform: 'translateX(-50%)', opacity: ring * (1 - strong), whiteSpace: 'nowrap'}}>很多人・這個頻率</div>
       <div style={{...label(40, GOLD), left: CX, top: 22, transform: 'translateX(-50%)', opacity: strong, whiteSpace: 'nowrap'}}>外在・看似很強大</div>
       <div style={{position: 'absolute', left: CX - 140, top: CY - 140 + 20, width: 280, height: 280, borderRadius: '50%', border: `8px solid ${GOLD}`, background: 'radial-gradient(circle, rgba(242,195,91,0.20), rgba(242,195,91,0.03) 70%)', boxShadow: `0 0 ${50 * ring}px rgba(242,195,91,0.6)`, opacity: ring, transform: `scale(${0.7 + 0.3 * ring})`}} />
       <div style={{position: 'absolute', left: CX - 64, top: CY - 64 + 20, width: 128, height: 128, borderRadius: '50%', border: `5px solid ${dmg > 0 ? CORAL : 'rgba(255,255,255,0.6)'}`, background: dmg > 0 ? 'rgba(255,122,89,0.3)' : 'rgba(255,255,255,0.08)', opacity: ring, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 38, fontWeight: 900, transform: `translateX(${dmg > 0.2 && dmg < 1 ? Math.sin(f * 2) * 5 : 0}px)`}}>內在</div>
