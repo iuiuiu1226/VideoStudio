@@ -269,7 +269,7 @@ const Love: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
       <div style={{...label(48, '#fff'), left: px(350), top: 205, transform: 'translateX(-50%)', opacity: big}}>接納 <span style={{color: GOLD}}>350</span></div>
       {dot(px(125), CORAL, small, 36 * small)}
       <div style={{...label(44, '#fff'), left: px(125) - 30, top: 205, transform: 'translateX(-50%)', opacity: small}}>自私的愛 <span style={{color: CORAL}}>125</span></div>
-      <div style={{...label(64, GOLD), left: 540, top: 392, transform: `translateX(-50%) scale(${0.85 + 0.15 * heart})`, opacity: heart, textShadow: '0 0 24px rgba(242,195,91,0.7)', whiteSpace: 'nowrap'}}>
+      <div style={{...label(64, GOLD), left: (px(200) + X0 + W) / 2, top: 372, transform: `translateX(-50%) scale(${0.85 + 0.15 * heart})`, opacity: heart, textShadow: '0 0 24px rgba(242,195,91,0.7)', whiteSpace: 'nowrap'}}>
         <span style={{color: '#ff6b8b'}}>♥</span> 慈悲的愛
       </div>
     </>
