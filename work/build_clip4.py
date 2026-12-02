@@ -159,6 +159,24 @@ for p in pieces:
         if a_>p['s']+0.25 and b_>=p['e']-0.25 and a_<p['e']-0.1:
             p['e']=a_+0.10;break
 pieces=[p for p in pieces if p['s']<1691.6]   # 最後的「OK，好」不要
+# 句尾／句首不要切到字：片段邊界後（前）面聲音還沒結束，就順著聲音延伸到說完（再多留一點點尾音）
+import numpy as np
+_pcm=np.frombuffer(subprocess.run(['ffmpeg','-nostdin','-loglevel','error','-ss','1455','-t','245','-i',S+'audio.wav','-ac','1','-ar','16000','-f','s16le','-'],capture_output=True).stdout,dtype=np.int16).astype(float)
+def _rms(t0,t1):
+    i0=max(0,int((t0-1455)*16000));i1=int((t1-1455)*16000)
+    x=_pcm[i0:i1]
+    return float(np.sqrt((x**2).mean())/100) if len(x) else 0.0
+THR=3.0
+ext_log=[]
+for p in pieces:
+    e0=p['e'];t=p['e']
+    while t-e0<0.3 and _rms(t,t+0.07)>THR: t+=0.02
+    if t>e0+0.019: p['e']=t+0.06;ext_log.append(('end',round(e0,2),round(p['e'],2)))
+print('延伸邊界',ext_log)
+for p in pieces:   # 這三個句尾的最後一個字音（「重」「評」「信」）在短暫停頓後才收尾，原本被切掉
+    if 1499.30<p['e']<1499.36: p['e']+=0.24
+    if 1503.50<p['e']<1503.55: p['e']+=0.26
+    if 1645.98<p['e']<1646.02: p['e']+=0.22
 for i in range(1,len(pieces)):
     if pieces[i-1]['s']<pieces[i]['s']<pieces[i-1]['e']: 
         m=(pieces[i]['s']+pieces[i-1]['e'])/2;pieces[i]['s']=m;pieces[i-1]['e']=m
