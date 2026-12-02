@@ -28,7 +28,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 3.3,
+      "gain_db": 3.9,
       "shift_y": 60,
       "fx": [
         [
@@ -61,7 +61,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 3.3,
+      "gain_db": 3.9,
       "shift_y": 60,
       "pad": 0.3,
       "room": "room_IMG_8386.wav",
@@ -81,7 +81,7 @@
       "out": 11.6,
       "subs": [],
       "auto_gain": false,
-      "gain_db": -0.9,
+      "gain_db": -3.9,
       "fx": [
         [
           8.85,
@@ -118,7 +118,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 3.3,
+      "gain_db": 3.5,
       "shift_y": 60,
       "pad": 0.4,
       "room": "room_IMG_8386.wav",
@@ -158,7 +158,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 3.3,
+      "gain_db": 1.6,
       "shift_y": 60,
       "pad": 0.4,
       "room": "room_IMG_8386.wav",
@@ -188,7 +188,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 3.3,
+      "gain_db": 4.0,
       "shift_y": 60,
       "fx": [
         [
@@ -211,7 +211,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 3.3,
+      "gain_db": 4.0,
       "shift_y": 60,
       "pad": 0.3,
       "room": "room_IMG_8386.wav",
@@ -242,7 +242,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 3.3,
+      "gain_db": 3.5,
       "shift_y": 60,
       "fx": [
         [
@@ -265,7 +265,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 3.3,
+      "gain_db": 3.5,
       "shift_y": 60,
       "pad": 0.4,
       "room": "room_IMG_8386.wav",
@@ -296,7 +296,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 7.1,
+      "gain_db": 5.7,
       "pad": 0.4,
       "room": "room_IMG_8385f.wav",
       "fx": [
@@ -320,7 +320,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 8.7,
+      "gain_db": 7.2,
       "pad": 0.25,
       "room": "room_IMG_8384s.wav",
       "fx": [
@@ -359,7 +359,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 8.7,
+      "gain_db": 7.2,
       "pad": 0.35,
       "room": "room_IMG_8384s.wav",
       "fx": [
@@ -460,7 +460,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 8.7,
+      "gain_db": 9.6,
       "fx": [
         [
           53.32,
@@ -497,7 +497,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 8.7,
+      "gain_db": 9.6,
       "pad": 0.45,
       "room": "room_IMG_8384s.wav",
       "join": true,
@@ -542,7 +542,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 6.8,
+      "gain_db": 5.9,
       "shift_y": 50,
       "pad": 0.4,
       "room": "room_IMG_8390h.wav",
@@ -592,7 +592,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 6.8,
+      "gain_db": 6.4,
       "shift_y": 50,
       "pad": 0.4,
       "room": "room_IMG_8390h.wav",
@@ -632,7 +632,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 6.8,
+      "gain_db": 7.1,
       "shift_y": 50,
       "hold": 1.2,
       "room": "room_IMG_8390h.wav",
