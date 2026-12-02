@@ -2,7 +2,7 @@ import plan from './clip4.json';
 
 // clip1.json 由 work/ 的逐句腳本產生：剪點、字幕卡、動畫場景（時間皆為成片秒數）
 export type Vis = {
-  k: 'hook' | 'chipsv' | 'virtue3' | 'mask' | 'meter' | 'spike' | 'shell' | 'versus' | 'noneed';
+  k: 'hook' | 'chipsv' | 'virtue3' | 'mask' | 'meter' | 'spike' | 'shell' | 'versus' | 'noneed' | 'none';
   focus?: 'both' | 'fear' | 'guilt';
   title?: string;
   chips?: string[];

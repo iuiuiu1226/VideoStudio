@@ -79,33 +79,23 @@ const Sparkle2: React.FC<{x: number; y: number; f: number; ph: number}> = ({x, y
   return <div style={{position: 'absolute', left: x, top: y, width: 26, height: 26, transform: `translate(-50%,-50%) scale(${0.4 + s}) rotate(45deg)`, background: '#fff7d6', boxShadow: '0 0 18px #ffe28a', opacity: 0.4 + 0.6 * s, borderRadius: 4}} />;
 };
 const Hook4: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
-  const bub = ap(f, vis.a1, 12);
-  const tail = ap(f, vis.a2, 18);
-  const PX = 790;
-  const PY = 390;
+  const bub = ap(f, vis.a1, 12); // 別人說他好
+  const rise = ap(f, vis.a2, 24); // 尾巴翹起來
+  const flat = ap(f, 0.05, 20);
+  const L1 = 340;
+  const L2 = 760;
   return (
     <>
-      <Bubble2 left={70} top={140} width={470} fill="#ffffff" text="你好棒！" size={80} v={Math.max(bub, ap(f, 0.05, 10))} tail="l" />
+      <div style={{...label(40, 'rgba(255,255,255,0.75)'), left: 90, top: 408, opacity: flat, whiteSpace: 'nowrap'}}>他的得意程度</div>
       <svg width="1080" height="520" style={{position: 'absolute', inset: 0}}>
-        <defs>
-          <linearGradient id="feather" x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0" stopColor="#c9852b" />
-            <stop offset="1" stopColor="#ffe08a" />
-          </linearGradient>
-        </defs>
-        {[0, 1, 2, 3, 4, 5, 6].map((i) => {
-          const d = Math.min(1, Math.max(0, tail * 1.6 - i * 0.1));
-          const ang = -66 + 22 * i;
-          return (
-            <g key={i} transform={`translate(${PX},${PY}) rotate(${ang}) scale(${d})`} opacity={d}>
-              <ellipse cx="0" cy="-130" rx="26" ry="120" fill="url(#feather)" stroke="#fff3c4" strokeWidth="4" />
-              <circle cx="0" cy="-205" r="13" fill="#ff7a59" stroke="#fff" strokeWidth="3" />
-            </g>
-          );
-        })}
-        <circle cx={PX} cy={PY} r="30" fill="#f2c35b" stroke="#fff" strokeWidth="5" opacity={tail} />
+        <line x1="90" y1="400" x2="990" y2="400" stroke="rgba(255,255,255,0.35)" strokeWidth="4" opacity={flat} />
+        <line x1="90" y1="400" x2="90" y2="60" stroke="rgba(255,255,255,0.35)" strokeWidth="4" opacity={flat} />
+        <path d="M90 372 L200 366 L320 372 L430 368" stroke="#bfe3ff" strokeWidth="10" fill="none" strokeLinecap="round" strokeDasharray={L1} strokeDashoffset={L1 * (1 - flat)} opacity={flat} />
+        <path d="M430 368 C560 366 640 330 720 230 C790 140 860 100 950 70" stroke={GOLD} strokeWidth="14" fill="none" strokeLinecap="round" strokeDasharray={L2} strokeDashoffset={L2 * (1 - rise)} opacity={rise} style={{filter: 'drop-shadow(0 0 14px rgba(242,195,91,0.8))'}} />
+        <polygon points="975,40 995,105 925,85" fill={GOLD} opacity={rise} />
       </svg>
-      <div style={{...label(56, GOLD), left: PX, top: 424, transform: 'translateX(-50%)', opacity: tail, textShadow: '0 0 24px rgba(242,195,91,0.7)', whiteSpace: 'nowrap'}}>尾巴翹起來</div>
+      <Bubble2 left={90} top={70} width={400} fill="#ffffff" text="你好棒！" size={72} v={Math.max(bub, 0)} tail="l" />
+      <div style={{...label(58, GOLD), left: 560, top: 150 - 20 * (1 - rise), opacity: rise, textShadow: '0 0 24px rgba(242,195,91,0.7)', whiteSpace: 'nowrap'}}>尾巴翹起來</div>
     </>
   );
 };
@@ -141,7 +131,6 @@ const Meter4: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
 const Spike4: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
   const bub = ap(f, vis.a1, 12); // 批評
   const spike = ap(f, vis.a2, 14); // 毛豎起來
-  const pill = ap(f, vis.a3, 14); // 準備爭鬥
   const CX = 740;
   const CY = 205;
   const shake = spike > 0.9 ? Math.sin(f * 1.3) * 3 : 0;
@@ -160,22 +149,19 @@ const Spike4: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
         <circle cx={CX + shake} cy={CY} r="112" fill="rgba(255,122,89,0.2)" stroke={GOLD} strokeWidth="6" />
       </svg>
       <div style={{...label(70, '#fff'), left: CX + shake, top: CY, transform: 'translate(-50%,-50%)'}}>他</div>
-      <div style={{position: 'absolute', left: 540 - 270, top: 400, width: 540, height: 80, borderRadius: 40, border: `4px solid ${CORAL}`, background: 'rgba(255,122,89,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 46, fontWeight: 900, letterSpacing: 3, opacity: pill, transform: `translateY(${(1 - pill) * 20}px)`}}>準備跟人爭鬥</div>
     </>
   );
 };
 
 const Shell4: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
-  const ring = ap(f, 0.05, 16); // 很多人（這個頻率）
-  const strong = ap(f, vis.a1, 14); // 外在看似很強大
-  const hard = ap(f, vis.a2, 14); // 高攀不起
+  const ring = ap(f, vis.a1, 16); // 外在看似很強大
+  const strong = ring;
   const hit = ap(f, vis.a3, 12); // 質疑
   const dmg = ap(f, vis.a4, 14); // 影響內在
   const CX = 300;
   const CY = 215;
   return (
     <>
-      <div style={{...label(40, GOLD), left: CX, top: 22, transform: 'translateX(-50%)', opacity: ring * (1 - strong), whiteSpace: 'nowrap'}}>很多人・這個頻率</div>
       <div style={{...label(40, GOLD), left: CX, top: 22, transform: 'translateX(-50%)', opacity: strong, whiteSpace: 'nowrap'}}>外在・看似很強大</div>
       <div style={{position: 'absolute', left: CX - 140, top: CY - 140 + 20, width: 280, height: 280, borderRadius: '50%', border: `8px solid ${GOLD}`, background: 'radial-gradient(circle, rgba(242,195,91,0.20), rgba(242,195,91,0.03) 70%)', boxShadow: `0 0 ${50 * ring}px rgba(242,195,91,0.6)`, opacity: ring, transform: `scale(${0.7 + 0.3 * ring})`}} />
       <div style={{position: 'absolute', left: CX - 64, top: CY - 64 + 20, width: 128, height: 128, borderRadius: '50%', border: `5px solid ${dmg > 0 ? CORAL : 'rgba(255,255,255,0.6)'}`, background: dmg > 0 ? 'rgba(255,122,89,0.3)' : 'rgba(255,255,255,0.08)', opacity: ring, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 38, fontWeight: 900, transform: `translateX(${dmg > 0.2 && dmg < 1 ? Math.sin(f * 2) * 5 : 0}px)`}}>內在</div>
@@ -184,9 +170,7 @@ const Shell4: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
         <path d={`M${CX + 395} ${CY + 20} L${CX + 175} ${CY + 20}`} stroke="#ff7a59" strokeWidth="10" strokeLinecap="round" strokeDasharray="14 10" opacity={hit} />
         <polygon points={`${CX + 150},${CY + 20} ${CX + 190},${CY - 6} ${CX + 190},${CY + 46}`} fill="#ff7a59" opacity={hit} />
       </svg>
-      <div style={{position: 'absolute', left: 640, top: 40, width: 360, height: 76, borderRadius: 38, border: `4px solid ${GOLD}`, background: 'rgba(242,195,91,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 42, fontWeight: 800, color: GOLD, opacity: hard, transform: `translateY(${(1 - hard) * 16}px)`}}>高攀不起</div>
       <div style={{position: 'absolute', left: 640, top: 160, width: 360, height: 76, borderRadius: 38, border: `4px solid ${CORAL}`, background: 'rgba(255,122,89,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 42, fontWeight: 800, opacity: hit, transform: `translateX(${(1 - hit) * 40}px)`}}>外界的質疑</div>
-      <div style={{...label(52, '#fff'), left: 540, top: 395, transform: 'translateX(-50%)', opacity: dmg, whiteSpace: 'nowrap'}}>影響到<span style={{color: CORAL}}>內在狀態</span></div>
     </>
   );
 };
@@ -349,7 +333,7 @@ const Virtue3: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
   );
 };
 
-const Visual: React.FC<{vis: Vis; f: number}> = ({vis, f}) => (
+const Visual: React.FC<{vis: Vis; f: number}> = ({vis, f}) => vis.k === 'none' ? null : (
   <div
     style={{
       position: 'absolute',
