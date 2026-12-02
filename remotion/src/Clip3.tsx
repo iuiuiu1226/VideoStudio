@@ -231,19 +231,47 @@ const Virtue3: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
 };
 
 const Love: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
-  const big = ap(f, vis.a1, 16);
-  const small = ap(f, vis.a2, 16);
-  const heart = ap(f, vis.a3, 14);
+  // 與第一集相同的能量表：0–400，200 為臨界線，以下低頻、以上高頻・正向
+  const X0 = 90;
+  const W = 900;
+  const px = (v: number) => X0 + (v / 400) * W;
+  const base = interpolate(f, [0, 14], [0, 1], clamp);
+  const big = ap(f, vis.a1, 16); // 350 接納
+  const small = ap(f, vis.a2, 16); // 125 自私的愛
+  const heart = ap(f, vis.a3, 14); // 慈悲的愛
+  const bump = (v: number) => (v < 1 ? 0 : Math.sin(f / 5) * 3);
+  const dot = (cx: number, color: string, v: number, glow: number) => (
+    <div
+      style={{
+        position: 'absolute',
+        left: cx - 24,
+        top: 320 - 24 + (1 - v) * -60 + bump(v),
+        width: 48,
+        height: 48,
+        borderRadius: '50%',
+        background: color,
+        boxShadow: `0 0 ${glow}px ${color}`,
+        border: '4px solid #fff',
+        opacity: v,
+      }}
+    />
+  );
   return (
     <>
-      <div style={{position: 'absolute', left: 360 - 150, top: 215 - 150, width: 300, height: 300, borderRadius: '50%', border: `7px solid ${GOLD}`, background: 'radial-gradient(circle, rgba(242,195,91,0.25), rgba(242,195,91,0.04) 70%)', boxShadow: `0 0 ${60 * big}px rgba(242,195,91,0.6)`, opacity: big, transform: `scale(${(0.7 + 0.3 * big) * (1 + 0.03 * heart * Math.sin(f / 6))})`}} />
-      <div style={{...label(64, '#fff'), left: 360, top: 185, transform: 'translate(-50%,-50%)', opacity: big}}>接納</div>
-      <div style={{...label(60, GOLD), left: 360, top: 262, transform: 'translate(-50%,-50%)', opacity: big}}>350</div>
-      <div style={{position: 'absolute', left: 790 - 105, top: 245 - 105, width: 210, height: 210, borderRadius: '50%', border: '5px solid rgba(255,255,255,0.35)', background: 'rgba(255,255,255,0.05)', opacity: small * (1 - 0.35 * heart), transform: `scale(${0.7 + 0.3 * small})`}} />
-      <div style={{...label(40, 'rgba(255,255,255,0.8)'), left: 790, top: 225, transform: 'translate(-50%,-50%)', opacity: small * (1 - 0.35 * heart)}}>自私的愛</div>
-      <div style={{...label(52, 'rgba(255,255,255,0.8)'), left: 790, top: 280, transform: 'translate(-50%,-50%)', opacity: small * (1 - 0.35 * heart)}}>125</div>
-      <div style={{...label(120, '#ff6b8b'), left: 360, top: -20, transform: `translateX(-50%) scale(${0.6 + 0.4 * heart})`, opacity: heart, textShadow: '0 0 30px rgba(255,107,139,0.7)'}}>♥</div>
-      <div style={{...label(64, GOLD), left: 540, top: 392, transform: 'translateX(-50%)', opacity: heart, textShadow: '0 0 24px rgba(242,195,91,0.7)'}}>慈悲的愛</div>
+      <div style={{position: 'absolute', left: X0, top: 300, width: W, height: 40, borderRadius: 20, background: 'linear-gradient(90deg,#b8322a,#e0822b 30%,#f2c35b 52%,#bfe3ff 100%)', opacity: base}} />
+      <div style={{position: 'absolute', left: X0, top: 300, width: px(200) - X0, height: 40, borderRadius: '20px 0 0 20px', background: 'rgba(80,0,0,0.35)', border: `3px solid rgba(255,122,89,${base})`, boxSizing: 'border-box'}} />
+      <div style={{position: 'absolute', left: px(200), top: 300, width: X0 + W - px(200), height: 40, borderRadius: '0 20px 20px 0', border: `3px solid rgba(242,195,91,${base})`, boxShadow: `0 0 ${34 * base}px rgba(242,195,91,0.8)`, boxSizing: 'border-box'}} />
+      <div style={{position: 'absolute', left: px(200) - 2, top: 100, width: 4, height: 270, background: GOLD, boxShadow: '0 0 16px rgba(242,195,91,0.8)', opacity: base}} />
+      <div style={{...label(46, GOLD), left: px(200), top: 30, transform: 'translateX(-50%)', opacity: base}}>200 臨界線</div>
+      <div style={{...label(44, CORAL), left: (X0 + px(200)) / 2, top: 120, transform: 'translateX(-50%)', opacity: base * 0.9}}>低頻</div>
+      <div style={{...label(44, GOLD), left: (px(200) + X0 + W) / 2, top: 120, transform: 'translateX(-50%)', opacity: base}}>高頻・正向</div>
+      {dot(px(350), GOLD, big, 36 * big)}
+      <div style={{...label(48, '#fff'), left: px(350), top: 205, transform: 'translateX(-50%)', opacity: big}}>接納 <span style={{color: GOLD}}>350</span></div>
+      {dot(px(125), CORAL, small, 36 * small)}
+      <div style={{...label(44, '#fff'), left: px(125) - 30, top: 205, transform: 'translateX(-50%)', opacity: small}}>自私的愛 <span style={{color: CORAL}}>125</span></div>
+      <div style={{...label(64, GOLD), left: 540, top: 392, transform: `translateX(-50%) scale(${0.85 + 0.15 * heart})`, opacity: heart, textShadow: '0 0 24px rgba(242,195,91,0.7)', whiteSpace: 'nowrap'}}>
+        <span style={{color: '#ff6b8b'}}>♥</span> 慈悲的愛
+      </div>
     </>
   );
 };
