@@ -7,7 +7,9 @@ void END_CARD_FRAMES;
 const CAM = {x: 1105, y: 0, size: 120};
 const CAMD = 220;
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
-const ap = (f: number, at: number | undefined, d = 12) => (at === undefined ? 0 : interpolate(f, [at * FPS, at * FPS + d], [0, 1], clamp));
+// 動畫進場放慢（約 1.8 倍時間）並加上緩動，避免一句一個動畫跑太快
+const ease = (x: number) => x * x * (3 - 2 * x);
+const ap = (f: number, at: number | undefined, d = 12) => (at === undefined ? 0 : ease(interpolate(f, [at * FPS, at * FPS + d * 1.8], [0, 1], clamp)));
 const pulse = (f: number, s = 7) => 1 + 0.04 * Math.sin(f / s);
 
 const Orb2: React.FC<{cx: number; cy: number; text: string; color: string; v: number; f: number; size?: number}> = ({cx, cy, text, color, v, f, size = 250}) => (
@@ -114,7 +116,7 @@ const Meter4: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
   const W = 900;
   const px = (v: number) => X0 + (v / 400) * W;
   const base = interpolate(f, [0, 14], [0, 1], clamp);
-  const dropT = vis.a1 === undefined ? 0 : interpolate(f, [vis.a1 * FPS, vis.a1 * FPS + 14], [0, 1], clamp);
+  const dropT = vis.a1 === undefined ? 0 : interpolate(f, [vis.a1 * FPS, vis.a1 * FPS + 26], [0, 1], clamp);
   const bounce = dropT < 1 ? 0 : Math.sin((f - (vis.a1 ?? 0) * FPS - 14) / 5) * Math.max(0, 8 - (f - (vis.a1 ?? 0) * FPS - 14) * 0.25);
   const band = ap(f, vis.a2, 14);
   const lab = ap(f, vis.a3, 14);
@@ -212,7 +214,7 @@ const NoNeed4: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
   const head = ap(f, vis.a1, 12);
   const p1 = ap(f, vis.a2, 14);
   const p2 = ap(f, vis.a3, 14);
-  const x = ap(f, vis.a4, 10);
+  const x = ap(f, vis.a3, 10);
   return (
     <>
       <div style={{...label(64, GOLD), left: 540, top: 20, transform: 'translateX(-50%)', opacity: head, textShadow: '0 0 24px rgba(242,195,91,0.7)', whiteSpace: 'nowrap'}}>不需要</div>
@@ -385,7 +387,7 @@ export const Clip4: React.FC = () => {
   const sceneIdx = Math.max(0, SCENES.findIndex((sc) => t >= sc.o - 1e-6 && t < sc.e - 1e-6));
   const scene = SCENES[t >= SCENES[SCENES.length - 1].o ? SCENES.length - 1 : sceneIdx];
   const prevScene = SCENES[SCENES.indexOf(scene) - 1];
-  const XF = 8; // 場景切換：8 格快速交叉淡化
+  const XF = 14; // 場景切換：8 格快速交叉淡化
   const localFrames = Math.max(0, Math.round((t - scene.o) * FPS));
 
   const sub = SUBS.find((x) => t >= x.o - 1e-6 && t < x.e - 1e-6);

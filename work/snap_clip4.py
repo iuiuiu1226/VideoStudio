@@ -5,7 +5,7 @@ d=json.load(open(S+'clip4_plan.json'))
 r=subprocess.run(['ffmpeg','-nostdin','-i',cut,'-vn','-af','silencedetect=noise=-36dB:d=0.08','-f','null','-'],capture_output=True,text=True).stderr
 onsets=[float(m.group(1)) for m in re.finditer(r'silence_end: ([\d.]+)',r)]
 TOL=0.45
-DELAY=0.12   # 動畫比講者說到的詞晚一點點出現，避免搶拍
+DELAY=0.0   # 動畫比講者說到的詞晚一點點出現，避免搶拍
 def snap(t):
     near=[x for x in onsets if abs(x-t)<=TOL]
     return min(near,key=lambda x:abs(x-t)) if near else t
