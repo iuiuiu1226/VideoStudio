@@ -182,6 +182,6 @@ for k, c in enumerate(main):
 json.dump({"name": "編號 12 電影包場《再次成為神》觀後分享", "style": STYLE, "clips": main},
           open(os.path.join(OUT, "seg_main.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 json.dump({"name": "片尾", "style": STYLE,
-           "clips": [{"id": "#endcard", "src": "output/endcard.mp4", "in": 0.0, "out": 7.0, "no_overlay": True, "xfade": 1.0}]},
+           "clips": [{"id": "#endcard", "src": "output/endcard_ep12.mp4", "in": 0.0, "out": 7.0, "no_overlay": True, "xfade": 1.0}]},
           open(os.path.join(OUT, "seg_end.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 print("主段落", round(sum(c["out"] - c["in"] + c.get("pad", 0) + c.get("hold", 0) for c in main), 1), "秒；片段", len(main))
