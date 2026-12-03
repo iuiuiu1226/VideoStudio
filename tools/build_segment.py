@@ -426,8 +426,14 @@ def main():
                   "alimiter=limit=0.84:level=false,aresample=48000[ao]")
     else:
         afinal = "[ac]loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[ao]"
-    graph = ";".join(chains) + ";" + video_join("[vc]") + ";" + audio_join("[ac]") + ";" \
-        f"[vc]subtitles={ass}:fontsdir={args.font}[vs];" + afinal
+    # 聲音先單獨算成一個檔，再跟畫面合在一起：聲音和畫面放在同一個濾鏡圖時，補停頓的背景聲接點會掉出 0.1 秒左右的全靜音
+    # （編號 12 第二～六版、線性響度時聽得出來；只算聲音的濾鏡圖沒有這個問題）
+    is_audio = lambda ch: ":a]" in ch or "amix=" in ch
+    awav = os.path.join(tmp, "audio.wav")
+    agraph = ";".join(ch for ch in chains if is_audio(ch)) + ";" + audio_join("[ac]") + ";" + afinal
+    run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", agraph, "-map", "[ao]", "-c:a", "pcm_f32le", awav])
+    graph = ";".join(ch for ch in chains if not is_audio(ch)) + ";" + video_join("[vc]") + ";" \
+        f"[vc]subtitles={ass}:fontsdir={args.font}[vs]"
     if style.get("logo"):
         # style.logo：Logo 圖檔，放在標題左側，高度 logo_h，只出現在人物畫面
         inputs += ["-loop", "1", "-i", style["logo"]]
@@ -436,11 +442,14 @@ def main():
         on = "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in spans) or "0"
         graph += (f";[{n_in}:v]scale=-1:{lh},format=rgba[lg];"
                   f"[vs][lg]overlay={lx}:{ly}:shortest=1:enable='{on}'[vo]")
+        a_in = n_in + 1
     else:
         graph += ";[vs]null[vo]"
+        a_in = n_in
+    inputs += ["-i", awav]
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", graph,
-         "-map", "[vo]", "-map", "[ao]",
+         "-map", "[vo]", "-map", f"{a_in}:a",
          "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p",
          "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
          "-r", str(FPS), "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
