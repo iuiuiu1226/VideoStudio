@@ -1,0 +1,32 @@
+{
+ "src": "IMG_8390.MOV",
+ "t": 709.0,
+ "frame": {
+  "x": 180,
+  "y": 316,
+  "w": 720,
+  "h": 1280
+ },
+ "series": "第七感｜活動紀錄",
+ "logo": "assets/logo.png",
+ "quote_top": 1060,
+ "prefilter": "atadenoise=s=9:0a=0.04:0b=0.08:1a=0.04:1b=0.08:2a=0.04:2b=0.08",
+ "grade": "curves=master='0/0 0.25/0.31 0.5/0.59 0.75/0.83 1/1',colorbalance=rs=-0.02:bs=0.02:rm=-0.03:bm=0.02,eq=saturation=1.0,unsharp=5:5:0.9:5:5:0",
+ "note_bg": "使用者 2026/12/03 圈選的畫面：主持人艾蜜莉 IMG_8390 709 秒（抬頭、眼睛張開）；放大 1.5 倍。標題往「行為跟能量正負」去想（使用者）",
+ "sub": "電影包場《再次成為神》觀後分享",
+ "lines": [
+  {
+   "text": "道德越高",
+   "size": 92,
+   "color": "white",
+   "weight": 800,
+   "gap": 30
+  },
+  {
+   "text": "能量越正",
+   "size": 118,
+   "color": "gold",
+   "weight": 900
+  }
+ ]
+}
