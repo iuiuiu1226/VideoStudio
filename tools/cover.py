@@ -123,10 +123,23 @@ def main():
     lh2 = cfg.get("logo_h", 72)
     logo = logo.resize((int(logo.width * lh2 / logo.height), lh2), Image.LANCZOS)
     tw = d.textlength(tag, font=f_tag)
-    gap = 18
-    x0 = int(W / 2 - (logo.width + gap + tw) / 2)
-    img.alpha_composite(logo, (x0, ty - lh2 // 2))
-    text_shadow(img, (x0 + logo.width + gap, ty), tag, f_tag, GOLD, anchor="lm", blur=6)
+    if cfg.get("tag_style") == "pill":
+        # 大 Logo＋金框膠囊標籤（使用者 2026/12/03 給的範例：Logo 比較明顯）
+        px, gap = 34, 26
+        pw, ph = tw + 2 * px, int(f_tag.size * 1.75)
+        x0 = int(W / 2 - (logo.width + gap + pw) / 2)
+        img.alpha_composite(logo, (x0, ty - lh2 // 2))
+        pill = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        pd = ImageDraw.Draw(pill)
+        bx0 = x0 + logo.width + gap
+        pd.rounded_rectangle([bx0, ty - ph // 2, bx0 + pw, ty + ph // 2], radius=ph // 2, fill=(13, 16, 24, 150), outline=GOLD + (255,), width=3)
+        img.alpha_composite(pill)
+        text_shadow(img, (bx0 + pw / 2, ty), tag, f_tag, GOLD, anchor="mm", blur=6)
+    else:
+        gap = 18
+        x0 = int(W / 2 - (logo.width + gap + tw) / 2)
+        img.alpha_composite(logo, (x0, ty - lh2 // 2))
+        text_shadow(img, (x0 + logo.width + gap, ty), tag, f_tag, GOLD, anchor="lm", blur=6)
 
     # 標題：多行、每行可設大小與顏色（white / gold），太寬會自動縮小到 MAX_TEXT_W 內
     y = cfg.get("quote_top", 1000)

@@ -28,5 +28,9 @@
    "color": "gold",
    "weight": 900
   }
- ]
+ ],
+ "tag_style": "pill",
+ "logo_h": 140,
+ "tag_y": 300,
+ "note_tag": "使用者 2026/12/03 給範例：Logo 放大（140 px）＋金框膠囊標籤（cover.py tag_style=pill）"
 }
