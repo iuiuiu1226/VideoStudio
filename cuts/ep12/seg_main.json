@@ -108,7 +108,7 @@
         ]
       ],
       "auto_gain": false,
-      "gain_db": 5.4,
+      "gain_db": 6.7,
       "shift_y": 60,
       "pad": 0.25,
       "room": "room_IMG_8386.wav",
