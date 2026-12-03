@@ -743,6 +743,8 @@ id `1qbEVfFiV1rZtoYsRu4bwbXyBLR-z5-Nm`，5 分 38 秒、2160x3840 HDR 30 格，�
 - 第八版（2026/12/03）：片尾拿掉「BK 測試｜一日工作坊」（第七感辦的線下活動、跟 BK 無關），QR 往上移到中間（`cuts/endcard_ep12.json` → `output/endcard_ep12.mp4`，qr_y 1060、LINE 文字 1320，其他影片的片尾不動）；
   封面照使用者給的範例改成大 Logo（140 px）＋金框膠囊標籤（`cover.py` 新增 `tag_style: "pill"`、`tag_y` 300 不壓頭髮）；影片上方使用者說不要改成大 Logo，維持文字標題。
   整套流程寫成 `$S/tools_movie/final12.sh 版本`（build → 接封面 1 秒 → mix_bgm → 嵌封面 → 上傳版）。`output/12_電影包場_觀後分享_v8_原檔.mp4`，1 分 35 秒（上傳版 1450k、19 MB）
+- 第九版（2026/12/03）：Logo 換成使用者給的白邊版（雲端 PNG 裁掉多餘透明邊 → `assets/logo_outline.png`，1244x1058），封面（`cuts/cover_ep12.json` 的 `logo`）和片尾（`cuts/endcard_ep12.json`）都改；
+  影片上方標題不動。其他影片的封面、片尾還是舊 Logo（`assets/logo.png`）。`output/12_電影包場_觀後分享_v9_原檔.mp4`，1 分 35 秒（上傳版 1450k、19 MB）
 
 ## 編號 9：生活應用 VOL.03「想提升免疫力？先找到胸腺」（胸腺在哪裡、敲三下哈三聲；Nina 資料夾 IMG_8502）
 
