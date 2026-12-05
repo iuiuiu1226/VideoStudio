@@ -5,7 +5,10 @@ sys.path.insert(0, sys.argv[1]); from facelm import FaceLM; from retouch import 
 MODELS, IN, CUT, OUT = sys.argv[2], sys.argv[3], float(sys.argv[4]), sys.argv[5]
 PREV = sys.argv[6] if len(sys.argv) > 6 else None
 W, H, FPS = 1080, 1920, 60
+import os
+# default = video 1 settings; video 2 used RETOUCH_KW='{"valley":0.14,"width":0.14,"max_lift":40,"ext_bot":0.6}'
 KW = dict(strength=1.0, valley=0.12, width=0.12, max_lift=30.0)
+KW.update(json.loads(os.environ.get("RETOUCH_KW", "{}")))
 
 def frames():
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", IN, "-t", f"{CUT}", "-map", "0:v:0",
