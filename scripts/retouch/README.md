@@ -11,8 +11,8 @@ Run before `build_poster_ending.sh`; feed it the `.mkv` this produces.
 Run one video at a time (two MediaPipe processes at once failed here).
 
 Settings used:
-- Video 2: `RETOUCH_KW='{"valley":0.14,"width":0.14,"max_lift":40,"ext_bot":0.6}'`
-  (stronger, band reaches further below the mouth corners)
+- Video 2: `RETOUCH_KW='{"strength":0.6,"valley":0.14,"width":0.14,"max_lift":40,"ext_bot":0.6}'`
+  (band reaches further below the mouth corners; strength 1.0 looked overdone)
 - Video 1: defaults in `process_video.py`, made with the earlier `retouch.py`
   that had no thin-crease step; re-running it now gives a slightly stronger result
 
