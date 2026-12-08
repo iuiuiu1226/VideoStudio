@@ -27,7 +27,6 @@ export type Vis = {
   l1?: string;
   l2?: string;
   l3?: string;
-  t1?: string;
   mv?: number;
   hv?: number;
   lift?: [number, number];

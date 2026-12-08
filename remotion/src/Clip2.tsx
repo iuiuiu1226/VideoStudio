@@ -360,7 +360,7 @@ const Hands: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
       <div style={{...label(52, GOLD), left: 540, top: 4, transform: 'translateX(-50%)', opacity: ap(f, 0.1)}}>施比受更有福</div>
       {card(300, up, '↑', '手心向上', '索取', false)}
       {card(780, down, '↓', '手心向下', '付出', true)}
-      <div style={{...label(50, GOLD), left: 780, top: 372, transform: 'translateX(-50%)', opacity: win, textShadow: '0 0 24px rgba(242,195,91,0.7)'}}>豐盛與自主</div>
+      <div style={{...label(50, GOLD), left: 780, top: 372, transform: 'translateX(-50%)', opacity: win, textShadow: '0 0 24px rgba(242,195,91,0.7)'}}>豐盛與自足</div>
     </>
   );
 };

@@ -155,16 +155,17 @@ const Focus5: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
   return (
     <>
       <svg width="1080" height="520" style={{position: 'absolute', inset: 0}}>
-        {targets.map(([x, y], i) => (
-          <line key={i} x1="300" y1="230" x2={x - 60} y2={y} stroke={GOLD} strokeWidth="7" strokeDasharray="14 10" opacity={orb} />
-        ))}
+        {targets.map(([x, y], i) => {
+          const dx = x - 60 - 230, dy = y - 230, L = Math.hypot(dx, dy);
+          return <line key={i} x1={230 + (dx / L) * 100} y1={230 + (dy / L) * 100} x2={x - 60} y2={y} stroke={GOLD} strokeWidth="7" strokeDasharray="14 10" opacity={orb} />;
+        })}
       </svg>
-      <div style={{position: 'absolute', left: 130, top: 130, width: 200, height: 200, borderRadius: '50%', border: `6px solid ${GOLD}`, background: 'radial-gradient(circle, rgba(242,195,91,0.25), rgba(242,195,91,0.04) 70%)', boxShadow: `0 0 ${46 * orb}px rgba(242,195,91,0.6)`, opacity: orb, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 44, fontWeight: 900, textAlign: 'center', lineHeight: 1.15}}>注意力</div>
+      <div style={{position: 'absolute', left: 130, top: 130, width: 200, height: 200, borderRadius: '50%', border: `6px solid ${GOLD}`, background: 'radial-gradient(circle, rgba(242,195,91,0.25), rgba(242,195,91,0.04) 70%), #0b1030', boxShadow: `0 0 ${46 * orb}px rgba(242,195,91,0.6)`, opacity: orb, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 44, fontWeight: 900, textAlign: 'center', lineHeight: 1.15}}>注意力</div>
       {targets.map(([x, y], i) => (
         <div key={i} style={{position: 'absolute', left: x - 60, top: y - 60, width: 120, height: 120, borderRadius: '50%', border: `${guard > 0.5 ? 6 : 4}px solid ${guard > 0.5 ? CORAL : 'rgba(255,255,255,0.7)'}`, background: guard > 0.5 ? 'rgba(255,122,89,0.2)' : 'rgba(255,255,255,0.08)', opacity: orb, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 40, fontWeight: 900}}>別人</div>
       ))}
       <div style={{...label(46, CORAL), left: 960, top: 400, transform: 'translateX(-50%)', opacity: guard, whiteSpace: 'nowrap'}}>防衛</div>
-      <div style={{position: 'absolute', left: 60, top: 385, width: 460, height: 80, borderRadius: 40, border: `4px solid ${CORAL}`, background: 'rgba(255,122,89,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 44, fontWeight: 800, opacity: tired, transform: `translateY(${(1 - tired) * 16}px)`}}>內在非常辛苦</div>
+      <div style={{position: 'absolute', left: 60, top: 385, width: 460, height: 80, borderRadius: 40, border: `4px solid ${CORAL}`, background: 'linear-gradient(rgba(255,122,89,0.16), rgba(255,122,89,0.16)), #0b1030', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 44, fontWeight: 800, opacity: tired, transform: `translateY(${(1 - tired) * 16}px)`}}>內在非常辛苦</div>
     </>
   );
 };
@@ -271,7 +272,7 @@ const ChipsV: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
   );
 };
 
-const Visual: React.FC<{vis: Vis; f: number}> = ({vis, f}) => vis.k === 'none' ? null : (
+const Visual: React.FC<{vis: Vis; f: number}> = ({vis, f}) => (vis.k as string) === 'none' ? null : (
   <div
     style={{
       position: 'absolute',

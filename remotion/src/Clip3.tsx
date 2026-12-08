@@ -90,8 +90,8 @@ const OrbsPill: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
   return (
     <>
       <svg width="1080" height="520" style={{position: 'absolute', inset: 0}}>
-        <path d="M300 320 C300 400 420 410 470 420" stroke={GOLD} strokeWidth="7" fill="none" strokeDasharray="14 12" opacity={v1} />
-        <path d="M780 320 C780 400 660 410 610 420" stroke={GOLD} strokeWidth="7" fill="none" strokeDasharray="14 12" opacity={v2} />
+        <path d="M300 320 C300 360 440 350 470 385" stroke={GOLD} strokeWidth="7" fill="none" strokeDasharray="14 12" opacity={v1} />
+        <path d="M780 320 C780 360 640 350 610 385" stroke={GOLD} strokeWidth="7" fill="none" strokeDasharray="14 12" opacity={v2} />
       </svg>
       <div style={{...label(230, GOLD), left: 540, top: 190, transform: 'translate(-50%,-50%)', opacity: ap(f, 0, 12) * (1 - Math.max(v1, v2)), textShadow: '0 0 40px rgba(242,195,91,0.7)', lineHeight: 1}}>？</div>
       <Orb2 cx={300} cy={190} text={vis.l1 ?? ''} color="#6a5acd" v={v1} f={f} size={270} />
@@ -105,7 +105,7 @@ const OrbsPill: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
           height: 100,
           borderRadius: 50,
           border: `5px solid ${CORAL}`,
-          background: 'rgba(255,122,89,0.18)',
+          background: 'linear-gradient(rgba(255,122,89,0.18), rgba(255,122,89,0.18)), #0b1030',
           boxShadow: `0 0 ${32 * vp}px rgba(255,122,89,0.5)`,
           opacity: vp,
           display: 'flex',
