@@ -91,8 +91,8 @@ const Glass5: React.FC<{f: number; vis: Vis}> = ({f, vis}) => {
     <>
       {person(190, '我', GOLD)}
       {person(890, '他', '#ffffff')}
-      <div style={{position: 'absolute', left: 500, top: 70, width: 80, height: 380, borderRadius: 14, border: '4px solid rgba(190,227,255,0.9)', background: 'linear-gradient(115deg, rgba(190,227,255,0.38), rgba(190,227,255,0.10) 60%, rgba(255,255,255,0.30))', boxShadow: `0 0 ${40 * glass}px rgba(190,227,255,0.7)`, opacity: glass, transform: `scaleY(${0.6 + 0.4 * glass})`}} />
-      <div style={{...label(52, '#bfe3ff'), left: 540, top: 410, transform: 'translateX(-50%)', opacity: glass, whiteSpace: 'nowrap'}}>隔著一層玻璃</div>
+      <div style={{position: 'absolute', left: 500, top: 50, width: 80, height: 310, borderRadius: 14, border: '4px solid rgba(190,227,255,0.9)', background: 'linear-gradient(115deg, rgba(190,227,255,0.38), rgba(190,227,255,0.10) 60%, rgba(255,255,255,0.30))', boxShadow: `0 0 ${40 * glass}px rgba(190,227,255,0.7)`, opacity: glass, transform: `scaleY(${0.6 + 0.4 * glass})`}} />
+      <div style={{...label(52, '#bfe3ff'), left: 540, top: 400, transform: 'translateX(-50%)', opacity: glass, whiteSpace: 'nowrap'}}>隔著一層玻璃</div>
     </>
   );
 };
