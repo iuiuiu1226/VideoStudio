@@ -68,3 +68,4 @@ Style reference: `docs/band_video_style.md`.
     caption removed: `ffmpeg -ss 100 -t 6 -i mv_rot.mp4 -vf "delogo=x=356:y=378:w=72:h=40:enable='gte(t,3.3)'" ...`
 - `megane_full_plan_v10.json` (the v8 full version): the shouted count is four beats (0.78, 1.14, 1.50, 1.86 s), so the
   anime hand signs run about 1.1 times faster and land on all four. The sound is the remix from `voice_remix/`.
+  `完整版_v9` is the same picture with the steadier voice; only the `mix` sound file differs.

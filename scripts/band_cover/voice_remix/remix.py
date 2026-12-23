@@ -1,6 +1,6 @@
 """Bring the voice forward and the drums down from the point where the whole band comes in.
 
-usage: remix.py OUT.wav [drums_db] [voice_target_db]   (run in the folder with the separated stems)
+usage: remix.py OUT.wav [drums_db] [voice_target_db] [ride_amount] [fill_in_db] [second_ride_amount]   (run in the folder with the separated stems)
 Times are video times; the recording starts OFF seconds earlier.
 """
 import re, sys, numpy as np, soundfile as sf
@@ -9,12 +9,15 @@ from scipy.ndimage import gaussian_filter1d
 sr, OFF, LIVE = 44100, 1.64, 1.41            # live-take time + LIVE = recording time
 START = 30.98
 MAKEUP = 10 ** (1.8 / 20)
+PASS2 = float(sys.argv[6]) if len(sys.argv) > 6 else .6
+FILL_IN = float(sys.argv[5]) if len(sys.argv) > 5 else 2.0
+AMOUNT = float(sys.argv[4]) if len(sys.argv) > 4 else .7      # 0 = as sung, 1 = dead level
 out, gd = sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else -7.0
 target = float(sys.argv[3]) if len(sys.argv) > 3 else -15.5
 rd = lambda f: sf.read(f, dtype="float32")[0]
 x, drums, rof, nd, live = map(rd, ("mix44.wav", "drums.wav", "voc_rof.wav", "voc_nd.wav", "voc_far.wav"))
 n = len(x); live = np.pad(live, ((int(LIVE * sr), n), (0, 0)))[:n]
-FILL = {44.77, 47.53, 64.80, 67.95, 88.60, 91.10}   # the voice cannot be recovered here: use the live take's voice
+FILL = {36.13, 38.03, 44.77, 47.53, 49.77, 53.47, 61.83, 64.80, 67.95, 76.83, 88.60, 91.10}   # words are missing here: use the live take's voice
 EARLY = -18.5
 ROF = {31.08, 36.13, 38.03, 41.93}           # the drum-free pass picked up instruments here
 T = lambda s: sum(float(p) * k for p, k in zip(s.split(":"), (3600, 60, 1)))
@@ -43,7 +46,7 @@ for i, (a, b) in enumerate(lines):
     early = a < START - 1; src = live if fill else rof if k in ROF or early else nd
     g = float(np.clip(target - loud(src[s]), 0, 12)) if not early else float(np.clip(EARLY - loud(src[s]), 0, 5)); rows.append((a, "live" if fill else "own", round(loud(src[s]), 1), round(g, 1)))
     if k not in ROF and not early: sel[int((a + OFF) * sr): int((e + OFF) * sr)] = 1
-    keep.append((a, e, 0.0 if fill else g)); add.append((a - .05, e - .05, g if fill else -90))
+    keep.append((a, e, -6.0 if fill else g)); add.append((a - .05, e - .05, g if fill else -90))
 sel = gaussian_filter1d(sel, 1500, axis=0)
 own = nd * sel + rof * (1 - sel); own[: int((START + OFF) * sr)] = rof[: int((START + OFF) * sr)]
 rest = x - drums - own
@@ -62,12 +65,23 @@ live = np.stack([fftconvolve(live[:, c], fir, mode="same") for c in (0, 1)], 1).
 voice = own * env(keep) + live * g_live
 hp = sosfilt(butter(2, 130, "high", fs=sr, output="sos"), voice, axis=0).astype(np.float32)
 hp = peak(peak(hp, 3000, 4, .8), 350, -2, 1.0)
-lv = gaussian_filter1d((hp.mean(1) ** 2), 900); lv = 10 * np.log10(lv + 1e-9)      # gentle 2.5:1 levelling
-hp *= db(-np.maximum(0, lv - (target + 1)) * .6)[:, None].astype(np.float32)
+hs = butter(2, 200, "high", fs=sr, output="sos")
+def ride(z, goal, amount=AMOUNT, up=9, down=8, size=12):
+    """A fader ride: move the voice towards one level, `amount` of the way, and leave the rests alone. Returns gain in dB per 10 ms."""
+    w = sosfilt(hs, z.mean(1)); w = w[: len(w) // 441 * 441].reshape(-1, 441); p = (w ** 2).mean(1)
+    L = 10 * np.log10(gaussian_filter1d(p, size) + 1e-9); g = np.clip((goal - L) * amount, -down, up)
+    sung = L > goal - 15; t = np.arange(len(L)); g = np.interp(t, t[sung], g[sung]); g[~sung] = np.minimum(g[~sung], 2)
+    return gaussian_filter1d(g, 7), gaussian_filter1d(1 - gaussian_filter1d(sung.astype(float), 6), 12)
+spread = lambda g: db(np.interp(np.arange(n) / 441, np.arange(len(g)), g))[:, None].astype(np.float32)
+before = hp.copy(); g, rest_now = ride(hp, target); hp = hp * spread(g)
+if PASS2: hp = hp * spread(ride(hp, target, PASS2, 5, 5, 25)[0])      # second, slower ride evens out whole phrases
+lv = 10 * np.log10(gaussian_filter1d(hp.mean(1) ** 2, 900) + 1e-9)                 # single syllables that still jump out
+hp *= db(-np.maximum(0, lv - (target + 3)) * .6)[:, None].astype(np.float32)
 music = peak(rest, 2300, -3.5, .7) * db(-3.0)
 drum_out = peak(drums, 3500, -2, .7) * db(gd)      # one fixed amount: the drummer's own dynamics stay as played
+music = music * spread(FILL_IN * rest_now)       # the band comes up a little while the singer breathes
 band = music + drum_out
-lift = rof * (env(keep) - 1)                   # before START: the untouched recording plus some extra voice
+early = rof * env(keep); lift = early * spread(ride(early, EARLY + .5, up=6, down=4)[0]) - rof                   # before START: the untouched recording plus some extra voice
 y = ((x + peak(lift, 3000, 2, .8)) * (1 - on) + (hp + band) * MAKEUP * on) * .5            # -6 dB of headroom, no limiter needed
 sf.write(out, y, sr, subtype="PCM_24")
 bp = lambda z: sosfilt(butter(4, [1000, 5000], "band", fs=sr, output="sos"), z, axis=0); R = lambda z: 10 * np.log10((z ** 2).mean() + 1e-12)
