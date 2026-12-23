@@ -51,3 +51,5 @@ Style reference: `docs/band_video_style.md`.
   blurred floor; wide shots under 2 s keep the plain blur.
 - `megane_full_plan_v7.json` (the v5 full version): v6 with a new ending. The closing anime is the couple
   facing each other, placed on the ceiling above the band from 93.2 s, instead of repeating the opening clip.
+- `logos` in a plan pop a transparent PNG in (path comes from sources.json) and keep it bright through the end fade;
+  tried for the anime logo at the end of メガネを外して.
