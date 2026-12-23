@@ -66,3 +66,5 @@ Style reference: `docs/band_video_style.md`.
   - The anime hand signs 1, 2, 3 are retimed to the shouted count (0.76, 1.16, 1.86 s) and 4 lands on the downbeat.
   - 15.95-19.43 s uses the MV's own scene for 心の中は雨あられ. Source `mvc` is 100-106 s of the MV with the player
     caption removed: `ffmpeg -ss 100 -t 6 -i mv_rot.mp4 -vf "delogo=x=356:y=378:w=72:h=40:enable='gte(t,3.3)'" ...`
+- `megane_full_plan_v10.json` (the v8 full version): the shouted count is four beats (0.78, 1.14, 1.50, 1.86 s), so the
+  anime hand signs run about 1.1 times faster and land on all four. The sound is the remix from `voice_remix/`.
