@@ -60,3 +60,9 @@ Style reference: `docs/band_video_style.md`.
 - The v6 version is encoded for best quality: `"upscale": "cubic"` (sharper enlargement of the 720p camera picture),
   crf 14 capped at 25 Mbps, and 320k audio. Earlier versions were capped at 6.5 Mbps to keep the file small.
   The master (211 MB, about 17 Mbps) was sent to the user; `output/` holds a two-pass copy under GitHub's 100 MB limit.
+- `megane_full_plan_v9.json` with `subs/megane_cover_full_v6.ass` (the v7 full version):
+  - The sound comes from a separate rehearsal-room take (source `new`, 48 kHz WAV). Both takes keep the same tempo, so a
+    constant offset of 1.64 s lines them up (measured every 3 s over the song: within 0.03 s). No time-stretching.
+  - The anime hand signs 1, 2, 3 are retimed to the shouted count (0.76, 1.16, 1.86 s) and 4 lands on the downbeat.
+  - 15.95-19.43 s uses the MV's own scene for 心の中は雨あられ. Source `mvc` is 100-106 s of the MV with the player
+    caption removed: `ffmpeg -ss 100 -t 6 -i mv_rot.mp4 -vf "delogo=x=356:y=378:w=72:h=40:enable='gte(t,3.3)'" ...`
