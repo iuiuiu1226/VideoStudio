@@ -4,10 +4,18 @@
 
 usage: render.py plan.json band.mp4 beats.json track.json subs.ass sources.json out.mp4
 
-plan.json    edit plan (overlays, punch-ins, flashes, sections, end/fades)
+plan.json    edit plan (overlays, punch-ins, flashes, sections, end/fades). Optional keys:
+             "audio":     {"src": name, "offset": s, "gain_db": g}  take the soundtrack from
+                          another recording (offset = its time minus band time)
+             "cutaways":  [{"t0","t1","src","offset","cx","cy","z0","z1","cx1","cy1","focus":[ta,tb]}]
+                          replace the base picture with another camera (e.g. a wide shot)
+             "moves":     [{"t0","t1","z0","z1","cx","cy","snap"}] fixed-centre zoom ramps
+                          on the band footage
+             "crf", "maxrate", "bufsize"  encoder settings (default crf 18, uncapped)
+             overlay segs: [src, start, dur, x, y, h(, speed)]
 beats.json   {"beats": [...seconds], "accent_parity": 0|1}
 track.json   smoothed vocalist head positions for punch-in segments (track_seg.py)
-sources.json {"mv": "path.mp4", "a4": "path.mp4"} overlay source files (CFR, timeline from 0)
+sources.json {"name": "path.mp4", ...} overlay / cutaway / audio sources (CFR, timeline from 0)
 """
 import json
 import subprocess
@@ -44,14 +52,16 @@ class OverlayClip:
     def _open(self, i):
         if self.proc:
             self.proc.kill()
-        src, st, du, x, y, h = self.ov["segs"][i]
+        src, st, du, x, y, h = self.ov["segs"][i][:6]
+        speed = self.ov["segs"][i][6] if len(self.ov["segs"][i]) > 6 else 1.0
         w = int(round(h * 0.75))
-        vf = (f"crop={w}:{h}:{x}:{y},scale={OUT_W}:{OV_H}:flags=lanczos,"
-              f"unsharp=5:5:0.45:5:5:0,fps={FPS}")
+        out_du = du / speed
+        vf = (f"setpts=(PTS-STARTPTS)/{speed},crop={w}:{h}:{x}:{y},"
+              f"scale={OUT_W}:{OV_H}:flags=lanczos,unsharp=5:5:0.45:5:5:0,fps={FPS}")
         cmd = ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{st:.3f}", "-i", self.sources[src],
-               "-t", f"{du + 0.2:.3f}", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
+               "-t", f"{out_du + 0.2:.3f}", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
         self.proc, self.read = ffmpeg_reader(cmd, OUT_W, OV_H)
-        self.left = int(round(du * FPS))
+        self.left = int(round(out_du * FPS))
         self.seg_i = i
 
     def next(self):
@@ -89,6 +99,7 @@ def main():
         return "verse"
 
     amp = {"verse": 0.022, "pre": 0.034, "chorus": 0.05, "end": 0.0}
+    amp.update(plan.get("amp", {}))
 
     def pulse(t):
         k = np.searchsorted(accents, t + 1e-6) - 1
@@ -109,6 +120,26 @@ def main():
                 hx, hy = tr["xy"][i]
                 snap = 1 + 0.07 * np.exp(-(t - t0) / 0.07)
                 return z * snap, hx, hy
+        return None
+
+    cuts = plan.get("cutaways", [])
+    cut_readers = [None] * len(cuts)
+
+    def cutaway(t):
+        for i, c in enumerate(cuts):
+            if c["t0"] <= t < c["t1"]:
+                return i, c
+        return None, None
+
+    def move(t):
+        for m in plan.get("moves", []):
+            if m["t0"] <= t < m["t1"]:
+                u = (t - m["t0"]) / (m["t1"] - m["t0"])
+                u = u * u * (3 - 2 * u)
+                z = m["z0"] + (m["z1"] - m["z0"]) * u
+                if m.get("snap"):
+                    z *= 1 + 0.06 * np.exp(-(t - m["t0"]) / 0.07)
+                return z, m["cx"], m["cy"]
         return None
 
     def flash(t):
@@ -141,15 +172,23 @@ def main():
         ["ffmpeg", "-nostdin", "-v", "error", "-i", band_p, "-t", f"{END + 0.2:.3f}",
          "-vf", f"fps={FPS}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], SRC_W, SRC_H)
 
-    af = (f"afade=t=out:st={plan['audio_fade_at']}:d={plan['audio_fade_dur']},"
+    au = plan.get("audio")
+    if au:
+        a_in = ["-ss", f"{au.get('offset', 0):.3f}", "-i", sources[au["src"]]]
+        gain = f"volume={au.get('gain_db', 0)}dB,"
+    else:
+        a_in, gain = ["-i", band_p], ""
+    af = (f"{gain}afade=t=out:st={plan['audio_fade_at']}:d={plan['audio_fade_dur']},"
           f"aresample=48000,apad=whole_dur={END}")
     vf = (f"ass={ass_p},format=yuv420p,setsar=1")
     enc = subprocess.Popen(
         ["ffmpeg", "-v", "error", "-y",
          "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OUT_W}x{OUT_H}", "-r", str(FPS), "-i", "-",
-         "-i", band_p, "-map", "0:v", "-map", "1:a:0", "-t", f"{END:.3f}",
+         *a_in, "-map", "0:v", "-map", "1:a:0", "-t", f"{END:.3f}",
          "-vf", vf, "-af", af,
-         "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-profile:v", "high",
+         "-c:v", "libx264", "-preset", "slow", "-crf", str(plan.get("crf", 18)),
+         *(["-maxrate", plan["maxrate"], "-bufsize", plan["bufsize"]] if "maxrate" in plan else []),
+         "-profile:v", "high",
          "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
          "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out_p],
         stdin=subprocess.PIPE)
@@ -163,20 +202,53 @@ def main():
             fr = last
         last = fr
 
+        # ---- cutaway to another camera ------------------------------------
+        ci, c = cutaway(t)
+        for j, r in enumerate(cut_readers):
+            if r and j != ci:
+                r[0].kill()
+                cut_readers[j] = False
+        if c is not None:
+            if cut_readers[ci] is None:
+                dur = c["t1"] - c["t0"]
+                cut_readers[ci] = ffmpeg_reader(
+                    ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{c['t0'] + c.get('offset', 0):.3f}",
+                     "-i", sources[c["src"]], "-t", f"{dur + 0.2:.3f}", "-vf", f"fps={FPS}",
+                     "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], SRC_W, SRC_H)
+                cut_readers[ci] = (cut_readers[ci][0], cut_readers[ci][1], [None])
+            proc_c, read_c, hold = cut_readers[ci]
+            fc = read_c()
+            if fc is not None:
+                hold[0] = fc
+            if hold[0] is not None:
+                fr = hold[0]
+
         # ---- camera move -------------------------------------------------
         zbase = 1.06 + 0.025 * np.sin(2 * np.pi * t / 7.0)
         p, k = pulse(t)
         cx, cy = SRC_W / 2 + 10 * np.sin(2 * np.pi * t / 11.0), SRC_H / 2 + 8 * np.sin(2 * np.pi * t / 13.0)
         z = zbase * (1 + p)
-        pu = punch(t)
-        if pu:
-            zp, hx, hy = pu
-            z = zp * (1 + p * 0.6)
-            cx, cy = hx, hy + (SRC_H / z) * 0.16
+        shake = 1.0
+        if c is not None:
+            u = (t - c["t0"]) / (c["t1"] - c["t0"])
+            z = (c["z0"] + (c["z1"] - c["z0"]) * u) * (1 + p * 0.6)
+            cx = c["cx"] + (c.get("cx1", c["cx"]) - c["cx"]) * u
+            cy = c["cy"] + (c.get("cy1", c["cy"]) - c["cy"]) * u
+            shake = 0.5
+        else:
+            mv = move(t)
+            if mv:
+                zm, cx, cy = mv
+                z = zm * (1 + p * 0.7)
+            pu = punch(t)
+            if pu:
+                zp, hx, hy = pu
+                z = zp * (1 + p * 0.6)
+                cx, cy = hx, hy + (SRC_H / z) * 0.16
         rot, dx, dy = 0.0, 0.0, 0.0
         if section(t) == "chorus" and p > 0:
             s = 1 if k % 2 == 0 else -1
-            e = p / amp["chorus"]
+            e = p / amp["chorus"] * shake
             rot = 0.7 * s * e
             dx, dy = 7 * s * e, 4 * e * (rng.random() - 0.5)
         hw, hh = SRC_W / (2 * z), SRC_H / (2 * z)
@@ -187,6 +259,12 @@ def main():
         M[0, 2] += OUT_W / 2 - cx
         M[1, 2] += OUT_H / 2 - cy
         out = cv2.warpAffine(fr, M, (OUT_W, OUT_H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        if c is not None and "focus" in c:
+            ta, tb = c["focus"]
+            blur = 1.0 if t < ta else max(0.0, 1 - (t - ta) / (tb - ta))
+            if blur > 0.02:
+                sig = 14 * blur * blur
+                out = cv2.GaussianBlur(out, (0, 0), sig)
 
         # ---- anime overlay -----------------------------------------------
         for i, o in enumerate(ovs):
@@ -221,6 +299,9 @@ def main():
     for c in clips:
         if c:
             c.close()
+    for r in cut_readers:
+        if r:
+            r[0].kill()
     print("done", out_p)
 
 

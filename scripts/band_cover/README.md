@@ -18,3 +18,14 @@ Style reference: `docs/band_video_style.md`.
    - anime double exposure in a feathered 3:4 band
    - `boost` raises opacity to hide moments such as phone glances
    - ASS bilingual lyrics + title, audio fade
+
+## Two-camera version (`megane_full_plan.json`)
+
+- `audio` takes the soundtrack from the fixed wide camera. Find its offset against the main camera with
+  onset cross-correlation (メガネを外して: wide = main + 0.23 s, constant for the whole take).
+- `cutaways` cut to the wide camera, either the full stage (z about 1.08, cx 385 so the drummer stays in)
+  or tighter crops (z about 1.6) on keys/bass/vocal and guitar/drums.
+- Keep faces clear of the lyrics: tight crops use cy 545 so heads sit below the subtitles; on full-stage
+  shots the subtitles are raised to y 840/922 and the events are split at the cuts.
+- `focus` is a blur-to-sharp pull, `moves` are zoom ramps on the main camera, and an overlay segment's
+  7th value is playback speed.
