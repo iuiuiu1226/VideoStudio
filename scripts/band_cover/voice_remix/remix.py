@@ -8,18 +8,20 @@ from scipy.signal import butter, sosfilt, lfilter
 from scipy.ndimage import gaussian_filter1d
 sr, OFF, LIVE = 44100, 1.64, 1.41            # live-take time + LIVE = recording time
 START = 30.98
-out, gd = sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else -6.0
-target = float(sys.argv[3]) if len(sys.argv) > 3 else -17.5
+MAKEUP = 10 ** (1.8 / 20)
+out, gd = sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else -7.0
+target = float(sys.argv[3]) if len(sys.argv) > 3 else -15.5
 rd = lambda f: sf.read(f, dtype="float32")[0]
 x, drums, rof, nd, live = map(rd, ("mix44.wav", "drums.wav", "voc_rof.wav", "voc_nd.wav", "voc_far.wav"))
 n = len(x); live = np.pad(live, ((int(LIVE * sr), n), (0, 0)))[:n]
 FILL = {44.77, 47.53, 64.80, 67.95, 88.60, 91.10}   # the voice cannot be recovered here: use the live take's voice
+EARLY = -18.5
 ROF = {31.08, 36.13, 38.03, 41.93}           # the drum-free pass picked up instruments here
 T = lambda s: sum(float(p) * k for p, k in zip(s.split(":"), (3600, 60, 1)))
-lines = []
+lines = []                                    # lines before START only get a gentle lift
 for l in open("subs.ass", encoding="utf-8"):
     q = re.match(r"Dialogue: 1,([\d:.]+),([\d:.]+),ZH", l)
-    if q and T(q[1]) > 30:
+    if q:
         lines.append([T(q[1]), T(q[2])])
 db = lambda g: 10 ** (g / 20)
 def peak(y, f, g, Q):
@@ -38,26 +40,40 @@ sel = np.zeros((n, 1), np.float32); keep, add, rows = [], [], []
 for i, (a, b) in enumerate(lines):
     e = lines[i + 1][0] if i + 1 < len(lines) else 97; s = slice(int((a + OFF) * sr), int((b + OFF) * sr))
     fill, k = round(a, 2) in FILL, round(a, 2)
-    src = live if fill else rof if k in ROF else nd
-    g = float(np.clip(target - loud(src[s]), 0, 10)); rows.append((a, "live" if fill else "own", round(loud(src[s]), 1), round(g, 1)))
-    if k not in ROF: sel[int((a + OFF) * sr): int((e + OFF) * sr)] = 1
+    early = a < START - 1; src = live if fill else rof if k in ROF or early else nd
+    g = float(np.clip(target - loud(src[s]), 0, 12)) if not early else float(np.clip(EARLY - loud(src[s]), 0, 5)); rows.append((a, "live" if fill else "own", round(loud(src[s]), 1), round(g, 1)))
+    if k not in ROF and not early: sel[int((a + OFF) * sr): int((e + OFF) * sr)] = 1
     keep.append((a, e, 0.0 if fill else g)); add.append((a - .05, e - .05, g if fill else -90))
 sel = gaussian_filter1d(sel, 1500, axis=0)
 own = nd * sel + rof * (1 - sel); own[: int((START + OFF) * sr)] = rof[: int((START + OFF) * sr)]
 rest = x - drums - own
 on = gaussian_filter1d((np.arange(n) >= (START + OFF) * sr).astype(np.float32), 700)[:, None]
 g_live = env([(-9, 200, -90)] + add); g_live[g_live < 1e-3] = 0
+def spectrum(y, ks):                          # average level in third-octave bands over the given lines
+    z = np.concatenate([y[int((a + OFF) * sr): int((b + OFF) * sr)].mean(1) for a, b in lines if round(a, 2) in ks])
+    P = np.mean([np.abs(np.fft.rfft(z[i:i + 4096] * np.hanning(4096))) ** 2 for i in range(0, len(z) - 4096, 2048)], 0); f = np.fft.rfftfreq(4096, 1 / sr)
+    return np.array([10 * np.log10(P[(f > c / 1.19) & (f < c * 1.19)].mean() + 1e-12) for c in BANDS])
+BANDS = np.array([160, 250, 400, 630, 1000, 1600, 2500, 4000, 6300])
+diff = spectrum(nd, {round(a, 2) for a, b in lines if a > START} - FILL - ROF) - spectrum(live, FILL); diff = np.convolve(np.pad(diff - diff.mean(), 1, mode='edge'), [.25, .5, .25], 'valid'); diff = np.clip(diff * .7, -3, 3)
+print("tone match for the live voice (dB):", dict(zip(BANDS.tolist(), diff.round(1).tolist())))
+from scipy.signal import firwin2, fftconvolve
+fir = firwin2(2049, np.concatenate([[0], BANDS, [sr / 2]]) / (sr / 2), db(np.concatenate([[diff[0]], diff, [diff[-1]]])))
+live = np.stack([fftconvolve(live[:, c], fir, mode="same") for c in (0, 1)], 1).astype(np.float32)
 voice = own * env(keep) + live * g_live
 hp = sosfilt(butter(2, 130, "high", fs=sr, output="sos"), voice, axis=0).astype(np.float32)
-hp = peak(peak(hp, 3000, 3, .8), 350, -1.5, 1.0)
+hp = peak(peak(hp, 3000, 4, .8), 350, -2, 1.0)
 lv = gaussian_filter1d((hp.mean(1) ** 2), 900); lv = 10 * np.log10(lv + 1e-9)      # gentle 2.5:1 levelling
 hp *= db(-np.maximum(0, lv - (target + 1)) * .6)[:, None].astype(np.float32)
-band = peak(rest, 2300, -3.5, .7) * db(-2.0) + peak(drums, 3500, -2, .7) * db(gd)
-y = (x * (1 - on) + (hp + band) * db(1.2) * on) * .5            # -6 dB of headroom, no limiter needed
+music = peak(rest, 2300, -3.5, .7) * db(-3.0)
+drum_out = peak(drums, 3500, -2, .7) * db(gd)      # one fixed amount: the drummer's own dynamics stay as played
+band = music + drum_out
+lift = rof * (env(keep) - 1)                   # before START: the untouched recording plus some extra voice
+y = ((x + peak(lift, 3000, 2, .8)) * (1 - on) + (hp + band) * MAKEUP * on) * .5            # -6 dB of headroom, no limiter needed
 sf.write(out, y, sr, subtype="PCM_24")
 bp = lambda z: sosfilt(butter(4, [1000, 5000], "band", fs=sr, output="sos"), z, axis=0); R = lambda z: 10 * np.log10((z ** 2).mean() + 1e-12)
 print("line  voice     from  gain | voice-band before -> after (all) | 1-5 kHz before -> after")
 for (a, b), r in zip(lines, rows):
     s = slice(int((a + OFF) * sr), int((b + OFF) * sr)); o, bb = own[s], (x - own)[s]
     print(f"{a:5.1f} {r[1]:5s} {r[2]:6.1f} {r[3]:+5.1f} | {R(o)-R(bb):6.1f} -> {R(hp[s])-R(band[s]):5.1f} | {R(bp(o))-R(bp(bb)):6.1f} -> {R(bp(hp[s]))-R(bp(band[s])):5.1f} | mix {R(x[s]):.1f}->{R(y[s]*2):.1f}")
-s = slice(int((20 + OFF) * sr), int((30.8 + OFF) * sr)); print("20-31 s mix level", round(float(R(y[s]*2)), 1), "unchanged before 30.9:", float(np.abs(y * 2 - x)[: int((30.85 + OFF) * sr)].max()), "peak", float(np.abs(y).max()))
+lev = lambda z: np.array([20 * np.log10(np.sqrt((z[i:i + sr // 5] ** 2).mean()) + 1e-9) for i in range(int(33 * sr), int(96 * sr), sr // 5)])
+c = lev(drum_out) - lev(drums); print("drum change over time: %.1f to %.1f dB; loud-soft range before %.1f, after %.1f dB; drums against music on average %.1f -> %.1f dB; peak %.2f" % (c.min(), c.max(), np.ptp(np.percentile(lev(drums), (5, 95))), np.ptp(np.percentile(lev(drum_out), (5, 95))), (lev(drums) - lev(rest)).mean(), (lev(drum_out) - lev(music)).mean(), np.abs(y).max()))
