@@ -17,7 +17,7 @@ plan.json    edit plan (overlays, punch-ins, flashes, sections, end/fades). Opti
              overlay "box": [y, h], "feather": [top, bottom]  where the anime band sits
              "moves":     [{"t0","t1","z0","z1","cx","cy","snap"}] fixed-centre zoom ramps
                           on the band footage
-             "stickers":  [{"t0","t1","segs":[[src,start,dur,x,y,w,h(,speed)]],"cx","cy","w","rot"}]
+             "stickers":  [{"t0","t1","segs":[[src,start,dur,x,y,w,h(,speed)]],"cx","cy","w","rot"(,"bounce")}]
                           small white-framed photo cards that pop in and bounce on the beat
              "crf", "maxrate", "bufsize"  encoder settings (default crf 18, uncapped)
              overlay segs: [src, start, dur, x, y, h(, speed)]
@@ -355,8 +355,9 @@ def main():
                     d = t - s["t0"]
                     pop = 1 - np.exp(-d / 0.07) * np.cos(d * 16)       # springy pop-in
                     sway = 1.6 * np.sin(2 * np.pi * (t / 1.7 + i * 0.37))
-                    paste_sticker(out, img, s, max(0.05, pop) * (1 + p * 1.1), s.get("rot", 0) + sway,
-                                  -p * 260, min(1.0, d / 0.06 + 0.3))
+                    bp = p * s.get("bounce", 1.0)
+                    paste_sticker(out, img, s, max(0.05, pop) * (1 + bp * 1.1), s.get("rot", 0) + sway,
+                                  -bp * 260, min(1.0, d / 0.06 + 0.3))
 
         # ---- flash / end fade --------------------------------------------
         fl = flash(t)
