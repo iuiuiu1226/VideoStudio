@@ -69,3 +69,5 @@ Style reference: `docs/band_video_style.md`.
 - `megane_full_plan_v10.json` (the v8 full version): the shouted count is four beats (0.78, 1.14, 1.50, 1.86 s), so the
   anime hand signs run about 1.1 times faster and land on all four. The sound is the remix from `voice_remix/`.
   `完整版_v9` is the same picture with the steadier voice; only the `mix` sound file differs.
+- `megane_full_plan_v11.json` (`完整版_v10`, the version the band chose): the v8 picture with the rehearsal recording as it
+  was supplied. The voice remixes in v8 and v9 were turned down: they did not sound better than the plain recording.
