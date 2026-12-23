@@ -690,9 +690,9 @@
   }
  ],
  "audio": {
-  "src": "new",
+  "src": "mix",
   "offset": 1.64,
-  "gain_db": -5.5
+  "gain_db": 1.3
  },
  "amp": {
   "end": 0.014
