@@ -74,3 +74,5 @@ Style reference: `docs/band_video_style.md`.
 - `megane_full_plan_v12.json` (`完整版_v11`): same picture, sound from a second rehearsal recording (`new2`, video time + 0.29 s)
   with a much clearer voice (1-3 dB under the band, against 11-23 dB in the first one). No processing except the level.
   The song ends at 95.2 s; the talking after it is cut.
+- `megane_full_plan_v13.json` (`完整版_v12`): 25.43-28.13 s now shows a bright close-up (`mv` 53.3 s) at 0.88 instead of
+  brown sunset clips, which vanished against the dark audience. The box sits 170 px higher so the subtitles clear the eyes.
