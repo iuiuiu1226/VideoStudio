@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""Render a band cover reel: live footage + motion (beat pulses, punch-ins, shake, flashes)
++ anime double-exposure overlays, piped into ffmpeg for subtitles and encoding.
+
+usage: render.py plan.json band.mp4 beats.json track.json subs.ass sources.json out.mp4
+
+plan.json    edit plan (overlays, punch-ins, flashes, sections, end/fades)
+beats.json   {"beats": [...seconds], "accent_parity": 0|1}
+track.json   smoothed vocalist head positions for punch-in segments (track_seg.py)
+sources.json {"mv": "path.mp4", "a4": "path.mp4"} overlay source files (CFR, timeline from 0)
+"""
+import json
+import subprocess
+import sys
+
+import cv2
+import numpy as np
+
+OUT_W, OUT_H, FPS = 1080, 1920, 30
+SRC_W, SRC_H = 720, 1280
+OV_Y, OV_H = 240, 1440          # overlay band: 3:4 region centred vertically
+FEATHER = 200
+
+
+def ffmpeg_reader(cmd, w, h):
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL)
+    n = w * h * 3
+
+    def read():
+        b = p.stdout.read(n)
+        if len(b) < n:
+            return None
+        return np.frombuffer(b, np.uint8).reshape(h, w, 3)
+    return p, read
+
+
+class OverlayClip:
+    """Plays an overlay's sub-segments back to back; holds the last frame if they run short."""
+
+    def __init__(self, ov, sources):
+        self.ov, self.sources = ov, sources
+        self.seg_i, self.proc, self.read, self.left, self.last = -1, None, None, 0, None
+
+    def _open(self, i):
+        if self.proc:
+            self.proc.kill()
+        src, st, du, x, y, h = self.ov["segs"][i]
+        w = int(round(h * 0.75))
+        vf = (f"crop={w}:{h}:{x}:{y},scale={OUT_W}:{OV_H}:flags=lanczos,"
+              f"unsharp=5:5:0.45:5:5:0,fps={FPS}")
+        cmd = ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{st:.3f}", "-i", self.sources[src],
+               "-t", f"{du + 0.2:.3f}", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
+        self.proc, self.read = ffmpeg_reader(cmd, OUT_W, OV_H)
+        self.left = int(round(du * FPS))
+        self.seg_i = i
+
+    def next(self):
+        while self.left <= 0:
+            if self.seg_i + 1 >= len(self.ov["segs"]):
+                return self.last
+            self._open(self.seg_i + 1)
+        f = self.read()
+        self.left -= 1
+        if f is not None:
+            self.last = f
+        return self.last
+
+    def close(self):
+        if self.proc:
+            self.proc.kill()
+
+
+def main():
+    plan_p, band_p, beats_p, track_p, ass_p, src_p, out_p = sys.argv[1:8]
+    plan = json.load(open(plan_p))
+    beats = json.load(open(beats_p))
+    track = json.load(open(track_p))
+    sources = json.load(open(src_p))
+    END = plan["end"]
+    nframes = int(round(END * FPS))
+
+    beat_t = np.array(beats["beats"])
+    accents = beat_t[beats["accent_parity"]::2]
+
+    def section(t):
+        for a, b, name in plan["sections"]:
+            if a <= t < b:
+                return name
+        return "verse"
+
+    amp = {"verse": 0.022, "pre": 0.034, "chorus": 0.05, "end": 0.0}
+
+    def pulse(t):
+        k = np.searchsorted(accents, t + 1e-6) - 1
+        if k < 0:
+            return 0.0, 0
+        d = t - accents[k]
+        if d > 0.4:
+            return 0.0, k
+        return amp[section(accents[k])] * np.exp(-d / 0.11), k
+
+    punches = plan["punches"]
+
+    def punch(t):
+        for t0, t1, z in punches:
+            if t0 <= t < t1:
+                tr = track[f"{t0:.2f}"]
+                i = min(int((t - t0) * FPS), len(tr["xy"]) - 1)
+                hx, hy = tr["xy"][i]
+                snap = 1 + 0.07 * np.exp(-(t - t0) / 0.07)
+                return z * snap, hx, hy
+        return None
+
+    def flash(t):
+        v = 0.0
+        for f in plan["flashes"]:
+            if 0 <= t - f < 0.3:
+                v = max(v, 0.7 * np.exp(-(t - f) / 0.09))
+        return v
+
+    # vertical feather mask for the overlay band
+    yy = np.arange(OV_H, dtype=np.float32)
+    mask = np.clip(np.minimum(yy, OV_H - 1 - yy) / FEATHER, 0, 1)
+    mask = (mask * mask * (3 - 2 * mask))[:, None, None]
+
+    ovs = plan["overlays"]
+    clips = [None] * len(ovs)
+
+    def ov_alpha(o, t):
+        a = o["op"]
+        if "boost" in o and o["boost"][0] <= t < o["boost"][1]:
+            a = o["boost"][2]
+        fin, fout = o.get("fin", 0), o.get("fout", 0)
+        if fin > 0:
+            a *= min(1, (t - o["t0"]) / fin)
+        if fout > 0:
+            a *= min(1, (o["t1"] - t) / fout)
+        return max(0.0, a)
+
+    band_proc, band_read = ffmpeg_reader(
+        ["ffmpeg", "-nostdin", "-v", "error", "-i", band_p, "-t", f"{END + 0.2:.3f}",
+         "-vf", f"fps={FPS}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], SRC_W, SRC_H)
+
+    af = (f"afade=t=out:st={plan['audio_fade_at']}:d={plan['audio_fade_dur']},"
+          f"aresample=48000,apad=whole_dur={END}")
+    vf = (f"ass={ass_p},format=yuv420p,setsar=1")
+    enc = subprocess.Popen(
+        ["ffmpeg", "-v", "error", "-y",
+         "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OUT_W}x{OUT_H}", "-r", str(FPS), "-i", "-",
+         "-i", band_p, "-map", "0:v", "-map", "1:a:0", "-t", f"{END:.3f}",
+         "-vf", vf, "-af", af,
+         "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-profile:v", "high",
+         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+         "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out_p],
+        stdin=subprocess.PIPE)
+
+    rng = np.random.default_rng(7)
+    last = None
+    for n in range(nframes):
+        t = n / FPS
+        fr = band_read()
+        if fr is None:
+            fr = last
+        last = fr
+
+        # ---- camera move -------------------------------------------------
+        zbase = 1.06 + 0.025 * np.sin(2 * np.pi * t / 7.0)
+        p, k = pulse(t)
+        cx, cy = SRC_W / 2 + 10 * np.sin(2 * np.pi * t / 11.0), SRC_H / 2 + 8 * np.sin(2 * np.pi * t / 13.0)
+        z = zbase * (1 + p)
+        pu = punch(t)
+        if pu:
+            zp, hx, hy = pu
+            z = zp * (1 + p * 0.6)
+            cx, cy = hx, hy + (SRC_H / z) * 0.16
+        rot, dx, dy = 0.0, 0.0, 0.0
+        if section(t) == "chorus" and p > 0:
+            s = 1 if k % 2 == 0 else -1
+            e = p / amp["chorus"]
+            rot = 0.7 * s * e
+            dx, dy = 7 * s * e, 4 * e * (rng.random() - 0.5)
+        hw, hh = SRC_W / (2 * z), SRC_H / (2 * z)
+        cx = float(np.clip(cx + dx, hw, SRC_W - hw))
+        cy = float(np.clip(cy + dy, hh, SRC_H - hh))
+        sc = (OUT_W / SRC_W) * z
+        M = cv2.getRotationMatrix2D((cx, cy), rot, sc)
+        M[0, 2] += OUT_W / 2 - cx
+        M[1, 2] += OUT_H / 2 - cy
+        out = cv2.warpAffine(fr, M, (OUT_W, OUT_H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+
+        # ---- anime overlay -----------------------------------------------
+        for i, o in enumerate(ovs):
+            if o["t0"] <= t < o["t1"]:
+                if clips[i] is None:
+                    clips[i] = OverlayClip(o, sources)
+                a_img = clips[i].next()
+                a = ov_alpha(o, t)
+                if a_img is not None and a > 0:
+                    band = out[OV_Y:OV_Y + OV_H].astype(np.float32)
+                    al = mask * a
+                    out[OV_Y:OV_Y + OV_H] = (band * (1 - al) + a_img.astype(np.float32) * al).astype(np.uint8)
+            elif clips[i] and t >= o["t1"]:
+                clips[i].close()
+                clips[i] = False
+
+        # ---- flash / end fade --------------------------------------------
+        fl = flash(t)
+        if fl > 0:
+            out = cv2.addWeighted(out, 1 - fl, np.full_like(out, 255), fl, 0)
+        if t >= plan["video_fade_at"]:
+            g = max(0.0, 1 - (t - plan["video_fade_at"]) / (END - plan["video_fade_at"]))
+            out = (out.astype(np.float32) * g).astype(np.uint8)
+
+        enc.stdin.write(out.tobytes())
+        if n % 150 == 0:
+            print(f"frame {n}/{nframes}", flush=True)
+
+    enc.stdin.close()
+    enc.wait()
+    band_proc.kill()
+    for c in clips:
+        if c:
+            c.close()
+    print("done", out_p)
+
+
+if __name__ == "__main__":
+    main()
