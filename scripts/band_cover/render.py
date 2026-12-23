@@ -19,9 +19,10 @@ plan.json    edit plan (overlays, punch-ins, flashes, sections, end/fades). Opti
                           on the band footage
              "stickers":  [{"t0","t1","segs":[[src,start,dur,x,y,w,h(,speed)]],"cx","cy","w","rot"(,"bounce")}]
                           small white-framed photo cards that pop in and bounce on the beat
-             "logos":     [{"src","t1","hits":[[t,w,cx,cy,alpha]],"grow":[t0,t1,w]}]  transparent PNG that
-                          jumps to a new size on every hit, then slowly grows; not darkened by "dim"
-             "dim":       [[t, level]]  picture brightness steps (use the same hit times as the logo)
+             "logos":     [{"src","t1","cx","cy","fade":[t0,t1],"rise":[t0,t1,w0,w1],"grow":[t0,t1,w2],
+                          "swell":[[beat times], amount]}]  transparent PNG that floats in and slowly grows;
+                          not darkened by "to_black"
+             "to_black":  [t0, t1]  smooth fade of the picture to black under the logo
              "crf", "maxrate", "bufsize"  encoder settings (default crf 18, uncapped)
              overlay segs: [src, start, dur, x, y, h(, speed)]
 beats.json   {"beats": [...seconds], "accent_parity": 0|1}
@@ -166,22 +167,23 @@ def paste_sticker(out, img, st, scale, rot, dy, alpha):
     out[ya:yb, xa:xb] = (reg * (1 - a) + card[cut].astype(np.float32) * a).astype(np.uint8)
 
 
+def smooth(t, t0, t1):
+    u = min(1.0, max(0.0, (t - t0) / (t1 - t0)))
+    return u * u * u * (u * (6 * u - 15) + 10)
+
+
 def logo_state(lg, t):
-    """Width, centre and opacity at time t: a springy step at every hit, then a slow growth."""
-    v = np.array([lg["hits"][0][1] * 0.3, *lg["hits"][0][2:4], 0.0], np.float64)
-    for h in lg["hits"]:
-        d = t - h[0]
-        if d < 0:
-            break
-        target = np.array(h[1:5], np.float64)
-        spring = 1 - np.exp(-d / 0.055) * np.cos(d * 20)
-        smooth = 1 - np.exp(-d / 0.05)
-        v = v + (target - v) * np.array([spring, smooth, smooth, smooth])
-    if "grow" in lg:
-        g0, g1, w1 = lg["grow"]
-        u = min(1.0, max(0.0, (t - g0) / (g1 - g0)))
-        v[0] += (w1 - lg["hits"][-1][1]) * (1 - (1 - u) ** 1.6)
-    return v
+    """Width, centre and opacity at time t: one continuous fade-in and growth, with a light swell on the beats."""
+    (r0, r1, w0, w1), (g0, g1, w2) = lg["rise"], lg["grow"]
+    u = min(1.0, max(0.0, (t - r0) / (r1 - r0)))
+    w = w0 + (w1 - w0) * (1 - (1 - u) ** 3)
+    v = min(1.0, max(0.0, (t - g0) / (g1 - g0)))
+    w += (w2 - w1) * v * v * (2 - v)                    # eases in, still moving at the end
+    times, amount = lg.get("swell", [[], 0])
+    for b in times:
+        if b - 0.08 < t < b + 0.32:
+            w *= 1 + amount * np.sin(np.pi * (t - b + 0.08) / 0.4) ** 2
+    return w, lg["cx"], lg["cy"], smooth(t, *lg["fade"])
 
 
 def paste_logo(out, mips, state):
@@ -411,14 +413,10 @@ def main():
         if t >= plan["video_fade_at"]:
             g = max(0.0, 1 - (t - plan["video_fade_at"]) / (END - plan["video_fade_at"]))
             out = (out.astype(np.float32) * g).astype(np.uint8)
-        level = 1.0
-        for td, lv in plan.get("dim", []):
-            if t >= td:
-                level += (lv - level) * (1 - np.exp(-(t - td) / 0.04))
-        if level < 0.999:
-            out = (out.astype(np.float32) * (level if level > 0.01 else 0)).astype(np.uint8)
+        if "to_black" in plan and t > plan["to_black"][0]:
+            out = (out.astype(np.float32) * (1 - smooth(t, *plan["to_black"]))).astype(np.uint8)
         for lg, img in logos:
-            if lg["hits"][0][0] <= t < lg["t1"]:
+            if lg["fade"][0] <= t < lg["t1"]:
                 paste_logo(out, img, logo_state(lg, t))
         return out
 

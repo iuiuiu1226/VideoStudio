@@ -51,6 +51,6 @@ Style reference: `docs/band_video_style.md`.
   blurred floor; wide shots under 2 s keep the plain blur.
 - `megane_full_plan_v7.json` (the v5 full version): v6 with a new ending. The closing anime is the couple
   facing each other, placed on the ceiling above the band from 93.2 s, instead of repeating the opening clip.
-- `logos` + `dim` make an end title: a transparent PNG (path from sources.json) jumps to a new size on every hit
-  while the picture darkens in steps, then grows slowly on black. For メガネを外して the hits are 94.15, 94.32,
-  94.50 and 94.68 s. The recording stops at 95.2 s, so `audio_tail.py` adds a reverb tail from its last notes.
+- `logos` + `to_black` make an end title: the picture fades smoothly to black while a transparent PNG (path from
+  sources.json) floats in at the centre and keeps growing. The user wanted this smooth, not jumping on each hit,
+  and with no reverb tail: the sound simply fades out where the recording ends (95.2 s for メガネを外して).
