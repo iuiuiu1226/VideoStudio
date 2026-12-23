@@ -44,3 +44,5 @@ Style reference: `docs/band_video_style.md`.
   Real-ESRGAN general x4v3 (85%) blended with the original (15%).
 - `stickers` in a plan draw small white-framed anime photo cards that pop in and bounce on the beat
   (used for the blurred floor under wide shots); `--range a,b` renders only that part as a preview.
+- `megane_full_plan_v5.json` is the plan of the v3 full version: v4 plus photo stickers under every wide shot
+  (subtitles are still `subs/megane_cover_full_v4.ass`).
