@@ -24,6 +24,8 @@ plan.json    edit plan (overlays, punch-ins, flashes, sections, end/fades). Opti
                           not darkened by "to_black"
              "to_black":  [t0, t1]  smooth fade of the picture to black under the logo
              "crf", "maxrate", "bufsize"  encoder settings (default crf 18, uncapped)
+             "audio_bitrate"  default 192k
+             "upscale":   "linear" (default), "cubic" or "lanczos": how the 720p camera picture is enlarged
              overlay segs: [src, start, dur, x, y, h(, speed)]
 beats.json   {"beats": [...seconds], "accent_parity": 0|1}
 track.json   smoothed vocalist head positions for punch-in segments (track_seg.py)
@@ -332,6 +334,8 @@ def main():
     logos = [(lg, logo_mips(sources[lg["src"]])) for lg in plan.get("logos", [])]
 
     rng = np.random.default_rng(7)
+    upscale = {"linear": cv2.INTER_LINEAR, "cubic": cv2.INTER_CUBIC,
+               "lanczos": cv2.INTER_LANCZOS4}[plan.get("upscale", "linear")]
 
     def compose(t, fr, c, ov_frame, st_frame):
         # ---- camera move -------------------------------------------------
@@ -372,7 +376,7 @@ def main():
         M = cv2.getRotationMatrix2D((cx, cy), rot, sc)
         M[0, 2] += OUT_W / 2 - cx
         M[1, 2] += OUT_H / 2 - cy
-        out = cv2.warpAffine(fr, M, (OUT_W, OUT_H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        out = cv2.warpAffine(fr, M, (OUT_W, OUT_H), flags=upscale, borderMode=cv2.BORDER_REFLECT)
         if c is not None and "focus" in c:
             ta, tb = c["focus"]
             blur = 1.0 if t < ta else max(0.0, 1 - (t - ta) / (tb - ta))
@@ -454,7 +458,7 @@ def main():
          *(["-maxrate", plan["maxrate"], "-bufsize", plan["bufsize"]] if "maxrate" in plan else []),
          "-profile:v", "high",
          "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-         "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out_p],
+         "-c:a", "aac", "-b:a", plan.get("audio_bitrate", "192k"), "-movflags", "+faststart", out_p],
         stdin=subprocess.PIPE)
 
     def ov_frame(i, o):

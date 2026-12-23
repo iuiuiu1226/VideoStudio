@@ -762,9 +762,9 @@
    "cy": 690
   }
  ],
- "crf": 20,
- "maxrate": "6500k",
- "bufsize": "13000k",
+ "crf": 14,
+ "maxrate": "25000k",
+ "bufsize": "50000k",
  "stickers": [
   {
    "t0": 33.58,
@@ -955,5 +955,7 @@
    "rot": -6,
    "bounce": 0.5
   }
- ]
+ ],
+ "upscale": "cubic",
+ "audio_bitrate": "320k"
 }

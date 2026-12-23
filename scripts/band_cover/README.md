@@ -57,3 +57,5 @@ Style reference: `docs/band_video_style.md`.
 - `megane_full_plan_v8.json` with `subs/megane_cover_full_v5.ass` (the v6 full version, 97.0 s): the live picture
   dissolves into the pink song-logo screen from `megane_end_card.py` (option A) at 94.12 s. The last lyric line fades
   0.5 s earlier than before, and the sound still ends at 95.2 s with no added tail.
+- The v6 version is encoded for best quality: `"upscale": "cubic"` (sharper enlargement of the 720p camera picture),
+  crf 14 capped at 25 Mbps, and 320k audio. Earlier versions were capped at 6.5 Mbps to keep the file small.
