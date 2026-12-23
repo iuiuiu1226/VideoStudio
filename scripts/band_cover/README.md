@@ -49,3 +49,5 @@ Style reference: `docs/band_video_style.md`.
 - `megane_full_plan_v6.json` (the v4 full version): the user found cards under every wide shot too busy. Wide shots over 2 s now
   alternate between three small cards (`bounce` 0.5, no slideshows) and one full-width anime clip on the
   blurred floor; wide shots under 2 s keep the plain blur.
+- `megane_full_plan_v7.json` (the v5 full version): v6 with a new ending. The closing anime is the couple
+  facing each other, placed on the ceiling above the band from 93.2 s, instead of repeating the opening clip.
