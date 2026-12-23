@@ -19,8 +19,9 @@ plan.json    edit plan (overlays, punch-ins, flashes, sections, end/fades). Opti
                           on the band footage
              "stickers":  [{"t0","t1","segs":[[src,start,dur,x,y,w,h(,speed)]],"cx","cy","w","rot"(,"bounce")}]
                           small white-framed photo cards that pop in and bounce on the beat
-             "logos":     [{"t0","t1","src","cx","cy","w"}]  transparent PNG that pops in; drawn after
-                          the end fade, so it stays bright while the picture goes to black
+             "logos":     [{"src","t1","hits":[[t,w,cx,cy,alpha]],"grow":[t0,t1,w]}]  transparent PNG that
+                          jumps to a new size on every hit, then slowly grows; not darkened by "dim"
+             "dim":       [[t, level]]  picture brightness steps (use the same hit times as the logo)
              "crf", "maxrate", "bufsize"  encoder settings (default crf 18, uncapped)
              overlay segs: [src, start, dur, x, y, h(, speed)]
 beats.json   {"beats": [...seconds], "accent_parity": 0|1}
@@ -165,21 +166,44 @@ def paste_sticker(out, img, st, scale, rot, dy, alpha):
     out[ya:yb, xa:xb] = (reg * (1 - a) + card[cut].astype(np.float32) * a).astype(np.uint8)
 
 
-def paste_logo(out, img, lg, d):
-    """Pop a transparent PNG in, centred at (cx, cy), with a soft shadow."""
-    pop = max(0.05, 1 - np.exp(-d / 0.08) * np.cos(d * 14))
-    w = int(lg["w"] * pop)
-    h = int(img.shape[0] * lg["w"] / img.shape[1] * pop)
-    im = cv2.resize(img, (max(w, 2), max(h, 2)), interpolation=cv2.INTER_AREA)
-    im = cv2.copyMakeBorder(im, 40, 40, 40, 40, cv2.BORDER_CONSTANT, value=(255, 255, 255, 0)).astype(np.float32)
-    H, W = im.shape[:2]
-    a = im[..., 3] / 255 * min(1.0, d / 0.06 + 0.3)
-    sh = np.roll(cv2.GaussianBlur(a, (0, 0), 12), 8, axis=0) * 0.45
-    x0, y0 = int(lg["cx"] - W / 2), int(lg["cy"] - H / 2)
-    xa, xb, ya, yb = max(0, x0), min(OUT_W, x0 + W), max(0, y0), min(OUT_H, y0 + H)
-    cut = (slice(ya - y0, yb - y0), slice(xa - x0, xb - x0))
-    a, sh = a[cut][..., None], sh[cut][..., None]
-    out[ya:yb, xa:xb] = (out[ya:yb, xa:xb] * (1 - sh) * (1 - a) + im[cut][..., :3] * a).astype(np.uint8)
+def logo_state(lg, t):
+    """Width, centre and opacity at time t: a springy step at every hit, then a slow growth."""
+    v = np.array([lg["hits"][0][1] * 0.3, *lg["hits"][0][2:4], 0.0], np.float64)
+    for h in lg["hits"]:
+        d = t - h[0]
+        if d < 0:
+            break
+        target = np.array(h[1:5], np.float64)
+        spring = 1 - np.exp(-d / 0.055) * np.cos(d * 20)
+        smooth = 1 - np.exp(-d / 0.05)
+        v = v + (target - v) * np.array([spring, smooth, smooth, smooth])
+    if "grow" in lg:
+        g0, g1, w1 = lg["grow"]
+        u = min(1.0, max(0.0, (t - g0) / (g1 - g0)))
+        v[0] += (w1 - lg["hits"][-1][1]) * (1 - (1 - u) ** 1.6)
+    return v
+
+
+def paste_logo(out, mips, state):
+    """Draw a transparent PNG at sub-pixel size and position, with a soft shadow."""
+    w, cx, cy, alpha = state
+    if w < 4 or alpha <= 0:
+        return
+    img = next((m for m in mips if m.shape[1] >= w), mips[-1])
+    k = w / img.shape[1]
+    M = np.float32([[k, 0, cx - w / 2], [0, k, cy - img.shape[0] * k / 2]])
+    im = cv2.warpAffine(img, M, (OUT_W, OUT_H), flags=cv2.INTER_LINEAR, borderValue=(0, 0, 0, 0))
+    a = im[..., 3:] * alpha
+    sh = np.roll(cv2.GaussianBlur(a[..., 0], (0, 0), 12), 8, axis=0)[..., None] * 0.45
+    out[:] = np.clip(out * (1 - sh) * (1 - a) + im[..., :3] * alpha, 0, 255).astype(np.uint8)
+
+
+def logo_mips(path):
+    """Premultiplied copies of the logo, smallest first, so shrinking stays smooth."""
+    im = cv2.imread(path, cv2.IMREAD_UNCHANGED).astype(np.float32)
+    im[..., 3] /= 255
+    im[..., :3] *= im[..., 3:]
+    return [cv2.resize(im, None, fx=f, fy=f, interpolation=cv2.INTER_AREA) for f in (0.2, 0.35, 0.5)] + [im]
 
 
 def grab(path, t):
@@ -303,7 +327,7 @@ def main():
     stickers = plan.get("stickers", [])
     st_clips = [None] * len(stickers)
 
-    logos = [(lg, cv2.imread(sources[lg["src"]], cv2.IMREAD_UNCHANGED)) for lg in plan.get("logos", [])]
+    logos = [(lg, logo_mips(sources[lg["src"]])) for lg in plan.get("logos", [])]
 
     rng = np.random.default_rng(7)
 
@@ -387,9 +411,15 @@ def main():
         if t >= plan["video_fade_at"]:
             g = max(0.0, 1 - (t - plan["video_fade_at"]) / (END - plan["video_fade_at"]))
             out = (out.astype(np.float32) * g).astype(np.uint8)
+        level = 1.0
+        for td, lv in plan.get("dim", []):
+            if t >= td:
+                level += (lv - level) * (1 - np.exp(-(t - td) / 0.04))
+        if level < 0.999:
+            out = (out.astype(np.float32) * (level if level > 0.01 else 0)).astype(np.uint8)
         for lg, img in logos:
-            if lg["t0"] <= t < lg["t1"]:
-                paste_logo(out, img, lg, t - lg["t0"])
+            if lg["hits"][0][0] <= t < lg["t1"]:
+                paste_logo(out, img, logo_state(lg, t))
         return out
 
     if stills:
