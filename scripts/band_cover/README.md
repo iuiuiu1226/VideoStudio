@@ -59,3 +59,4 @@ Style reference: `docs/band_video_style.md`.
   0.5 s earlier than before, and the sound still ends at 95.2 s with no added tail.
 - The v6 version is encoded for best quality: `"upscale": "cubic"` (sharper enlargement of the 720p camera picture),
   crf 14 capped at 25 Mbps, and 320k audio. Earlier versions were capped at 6.5 Mbps to keep the file small.
+  The master (211 MB, about 17 Mbps) was sent to the user; `output/` holds a two-pass copy under GitHub's 100 MB limit.
