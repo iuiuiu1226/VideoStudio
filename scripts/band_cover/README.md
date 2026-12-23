@@ -46,6 +46,6 @@ Style reference: `docs/band_video_style.md`.
   (used for the blurred floor under wide shots); `--range a,b` renders only that part as a preview.
 - `megane_full_plan_v5.json` is the plan of the v3 full version: v4 plus photo stickers under every wide shot
   (subtitles are still `subs/megane_cover_full_v4.ass`).
-- `megane_full_plan_v6.json`: the user found cards under every wide shot too busy. Wide shots over 2 s now
+- `megane_full_plan_v6.json` (the v4 full version): the user found cards under every wide shot too busy. Wide shots over 2 s now
   alternate between three small cards (`bounce` 0.5, no slideshows) and one full-width anime clip on the
   blurred floor; wide shots under 2 s keep the plain blur.
