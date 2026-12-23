@@ -54,3 +54,6 @@ Style reference: `docs/band_video_style.md`.
 - `logos` + `to_black` make an end title: the picture fades smoothly to black while a transparent PNG (path from
   sources.json) floats in at the centre and keeps growing. The user wanted this smooth, not jumping on each hit,
   and with no reverb tail: the sound simply fades out where the recording ends (95.2 s for メガネを外して).
+- `megane_full_plan_v8.json` with `subs/megane_cover_full_v5.ass` (the v6 full version, 97.0 s): the live picture
+  dissolves into the pink song-logo screen from `megane_end_card.py` (option A) at 94.12 s. The last lyric line fades
+  0.5 s earlier than before, and the sound still ends at 95.2 s with no added tail.
