@@ -4,6 +4,7 @@
 
 usage: render.py plan.json band.mp4 beats.json track.json subs.ass sources.json out.mp4
        render.py ... out_prefix --stills 1.5,20.3,...   (only write PNG stills with subtitles)
+       render.py ... out.mp4 --range 33.4,42            (only render that part, as a preview)
 
 plan.json    edit plan (overlays, punch-ins, flashes, sections, end/fades). Optional keys:
              "audio":     {"src": name, "offset": s, "gain_db": g}  take the soundtrack from
@@ -16,6 +17,8 @@ plan.json    edit plan (overlays, punch-ins, flashes, sections, end/fades). Opti
              overlay "box": [y, h], "feather": [top, bottom]  where the anime band sits
              "moves":     [{"t0","t1","z0","z1","cx","cy","snap"}] fixed-centre zoom ramps
                           on the band footage
+             "stickers":  [{"t0","t1","segs":[[src,start,dur,x,y,w,h(,speed)]],"cx","cy","w","rot"}]
+                          small white-framed photo cards that pop in and bounce on the beat
              "crf", "maxrate", "bufsize"  encoder settings (default crf 18, uncapped)
              overlay segs: [src, start, dur, x, y, h(, speed)]
 beats.json   {"beats": [...seconds], "accent_parity": 0|1}
@@ -97,6 +100,67 @@ class OverlayClip:
     def close(self):
         if self.proc:
             self.proc.kill()
+
+
+class StickerClip(OverlayClip):
+    """A small moving photo card; segments are cropped to the card's own aspect ratio."""
+
+    def __init__(self, st, sources):
+        w, h = st["segs"][0][5:7]
+        self.W = int(st["w"]) // 2 * 2
+        self.size_h = int(round(self.W * h / w)) // 2 * 2
+        super().__init__({"segs": [[*g[:3], g[3:7], None, None, *g[7:]] for g in st["segs"]]}, sources)
+
+    def _open(self, i):
+        if self.proc:
+            self.proc.kill()
+        g = self.ov["segs"][i]
+        (src, st, du), (x, y, w, h) = g[:3], g[3]
+        speed = g[6] if len(g) > 6 else 1.0
+        out_du = du / speed
+        vf = (f"setpts=(PTS-STARTPTS)/{speed},crop={w}:{h}:{x}:{y},"
+              f"scale={self.W}:{self.size_h}:flags=lanczos,fps={FPS}")
+        self.proc, self.read = ffmpeg_reader(
+            ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{st:.3f}", "-i", self.sources[src],
+             "-t", f"{out_du + 0.2:.3f}", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "bgr24", "-"],
+            self.W, self.size_h)
+        self.left = int(round(out_du * FPS))
+        self.seg_i = i
+
+
+def rounded(h, w, r):
+    m = np.zeros((h, w), np.uint8)
+    cv2.rectangle(m, (r, 0), (w - 1 - r, h - 1), 255, -1)
+    cv2.rectangle(m, (0, r), (w - 1, h - 1 - r), 255, -1)
+    for x, y in ((r, r), (w - 1 - r, r), (r, h - 1 - r), (w - 1 - r, h - 1 - r)):
+        cv2.circle(m, (x, y), r, 255, -1)
+    return m
+
+
+def paste_sticker(out, img, st, scale, rot, dy, alpha):
+    """Draw a white-framed, softly shadowed photo card centred at (cx, cy)."""
+    b, foot, pad = 14, 34, 40
+    h, w = img.shape[:2]
+    H, W = h + b + foot + 2 * pad, w + 2 * b + 2 * pad
+    card = np.full((H, W, 3), 255, np.uint8)
+    card[pad + b:pad + b + h, pad + b:pad + b + w] = img
+    m = np.zeros((H, W), np.uint8)
+    m[pad:H - pad, pad:W - pad] = rounded(H - 2 * pad, W - 2 * pad, 16)
+    M = cv2.getRotationMatrix2D((W / 2, H / 2), rot, scale)
+    R = int(np.ceil(np.hypot(H, W) * max(scale, 0.05))) // 2 + 2
+    M[0, 2] += R - W / 2
+    M[1, 2] += R - H / 2
+    card = cv2.warpAffine(card, M, (2 * R, 2 * R), flags=cv2.INTER_LINEAR, borderValue=(255, 255, 255))
+    m = cv2.warpAffine(m, M, (2 * R, 2 * R), flags=cv2.INTER_LINEAR).astype(np.float32) / 255
+    sh = np.roll(cv2.GaussianBlur(m, (0, 0), 12), 10, axis=0) * 0.45
+    x0, y0 = int(round(st["cx"])) - R, int(round(st["cy"] + dy)) - R
+    xa, ya, xb, yb = max(0, x0), max(0, y0), min(OUT_W, x0 + 2 * R), min(OUT_H, y0 + 2 * R)
+    if xa >= xb or ya >= yb:
+        return
+    cut = (slice(ya - y0, yb - y0), slice(xa - x0, xb - x0))
+    a, s = (m[cut] * alpha)[..., None], (sh[cut] * alpha)[..., None]
+    reg = out[ya:yb, xa:xb].astype(np.float32) * (1 - s)
+    out[ya:yb, xa:xb] = (reg * (1 - a) + card[cut].astype(np.float32) * a).astype(np.uint8)
 
 
 def grab(path, t):
@@ -216,9 +280,13 @@ def main():
 
     stills = [float(x) for x in sys.argv[9].split(",")] if sys.argv[8:9] == ["--stills"] else None
 
+    span = [float(x) for x in sys.argv[9].split(",")] if sys.argv[8:9] == ["--range"] else [0.0, END]
+    stickers = plan.get("stickers", [])
+    st_clips = [None] * len(stickers)
+
     rng = np.random.default_rng(7)
 
-    def compose(t, fr, c, ov_frame):
+    def compose(t, fr, c, ov_frame, st_frame):
         # ---- camera move -------------------------------------------------
         zbase = 1.06 + 0.025 * np.sin(2 * np.pi * t / 7.0)
         p, k = pulse(t)
@@ -279,6 +347,17 @@ def main():
                     al = masks[i] * a
                     out[y:y + h] = (band * (1 - al) + a_img.astype(np.float32) * al).astype(np.uint8)
 
+        # ---- photo stickers ----------------------------------------------
+        for i, s in enumerate(stickers):
+            if s["t0"] <= t < s["t1"]:
+                img = st_frame(i, s)
+                if img is not None:
+                    d = t - s["t0"]
+                    pop = 1 - np.exp(-d / 0.07) * np.cos(d * 16)       # springy pop-in
+                    sway = 1.6 * np.sin(2 * np.pi * (t / 1.7 + i * 0.37))
+                    paste_sticker(out, img, s, max(0.05, pop) * (1 + p * 1.1), s.get("rot", 0) + sway,
+                                  -p * 260, min(1.0, d / 0.06 + 0.3))
+
         # ---- flash / end fade --------------------------------------------
         fl = flash(t)
         if fl > 0:
@@ -292,29 +371,31 @@ def main():
         for t in stills:
             ci, c = cutaway(t)
             fr = grab(sources[c["src"]], t + c.get("offset", 0)) if c else grab(band_p, t)
-            out = compose(t, fr, c, lambda i, o: OverlayClip(o, sources).still(t - o["t0"]))
+            out = compose(t, fr, c, lambda i, o: OverlayClip(o, sources).still(t - o["t0"]),
+                          lambda i, s: StickerClip(s, sources).still(t - s["t0"]))
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24",
                             "-s", f"{OUT_W}x{OUT_H}", "-i", "-", "-vf", f"setpts=PTS+{t}/TB,ass={ass_p}",
                             "-frames:v", "1", f"{out_p}{t:05.2f}.png"], input=out.tobytes(), check=True)
         return
 
     band_proc, band_read = ffmpeg_reader(
-        ["ffmpeg", "-nostdin", "-v", "error", "-i", band_p, "-t", f"{END + 0.2:.3f}",
+        ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{span[0]:.3f}", "-i", band_p,
+         "-t", f"{span[1] - span[0] + 0.2:.3f}",
          "-vf", f"fps={FPS}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], SRC_W, SRC_H)
 
     au = plan.get("audio")
     if au:
-        a_in = ["-ss", f"{au.get('offset', 0):.3f}", "-i", sources[au["src"]]]
+        a_in = ["-ss", f"{au.get('offset', 0) + span[0]:.3f}", "-i", sources[au["src"]]]
         gain = f"volume={au.get('gain_db', 0)}dB,"
     else:
-        a_in, gain = ["-i", band_p], ""
-    af = (f"{gain}afade=t=out:st={plan['audio_fade_at']}:d={plan['audio_fade_dur']},"
-          f"aresample=48000,apad=whole_dur={END}")
-    vf = (f"ass={ass_p},format=yuv420p,setsar=1")
+        a_in, gain = ["-ss", f"{span[0]:.3f}", "-i", band_p], ""
+    af = (f"{gain}afade=t=out:st={plan['audio_fade_at'] - span[0]:.3f}:d={plan['audio_fade_dur']},"
+          f"aresample=48000,apad=whole_dur={span[1] - span[0]:.3f}")
+    vf = (f"setpts=PTS+{span[0]}/TB,ass={ass_p},setpts=PTS-STARTPTS,format=yuv420p,setsar=1")
     enc = subprocess.Popen(
         ["ffmpeg", "-v", "error", "-y",
          "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OUT_W}x{OUT_H}", "-r", str(FPS), "-i", "-",
-         *a_in, "-map", "0:v", "-map", "1:a:0", "-t", f"{END:.3f}",
+         *a_in, "-map", "0:v", "-map", "1:a:0", "-t", f"{span[1] - span[0]:.3f}",
          "-vf", vf, "-af", af,
          "-c:v", "libx264", "-preset", "slow", "-crf", str(plan.get("crf", 18)),
          *(["-maxrate", plan["maxrate"], "-bufsize", plan["bufsize"]] if "maxrate" in plan else []),
@@ -328,8 +409,13 @@ def main():
             clips[i] = OverlayClip(o, sources)
         return clips[i].next()
 
+    def st_frame(i, s):
+        if st_clips[i] is None:
+            st_clips[i] = StickerClip(s, sources)
+        return st_clips[i].next()
+
     last = None
-    for n in range(nframes):
+    for n in range(int(round(span[0] * FPS)), min(nframes, int(round(span[1] * FPS)))):
         t = n / FPS
         fr = band_read()
         if fr is None:
@@ -344,9 +430,9 @@ def main():
                 cut_readers[j] = False
         if c is not None:
             if cut_readers[ci] is None:
-                dur = c["t1"] - c["t0"]
+                dur = c["t1"] - max(t, c["t0"])
                 cut_readers[ci] = ffmpeg_reader(
-                    ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{c['t0'] + c.get('offset', 0):.3f}",
+                    ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{(t if t - c['t0'] > 0.04 else c['t0']) + c.get('offset', 0):.3f}",
                      "-i", sources[c["src"]], "-t", f"{dur + 0.2:.3f}", "-vf", f"fps={FPS}",
                      "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], SRC_W, SRC_H)
                 cut_readers[ci] = (cut_readers[ci][0], cut_readers[ci][1], [None])
@@ -357,7 +443,11 @@ def main():
             if hold[0] is not None:
                 fr = hold[0]
 
-        out = compose(t, fr, c, ov_frame)
+        out = compose(t, fr, c, ov_frame, st_frame)
+        for i, s in enumerate(stickers):
+            if st_clips[i] and t >= s["t1"]:
+                st_clips[i].close()
+                st_clips[i] = False
         for i, o in enumerate(ovs):
             if clips[i] and t >= o["t1"]:
                 clips[i].close()
@@ -370,7 +460,7 @@ def main():
     enc.stdin.close()
     enc.wait()
     band_proc.kill()
-    for c in clips:
+    for c in clips + st_clips:
         if c:
             c.close()
     for r in cut_readers:

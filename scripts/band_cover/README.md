@@ -42,3 +42,5 @@ Style reference: `docs/band_video_style.md`.
 - The final cover still (`output/covers/megane_cover_A_final.png`) was cleaned up from the 720p wide camera:
   13 neighbouring frames stacked with optical-flow alignment to remove noise, then upscaled with
   Real-ESRGAN general x4v3 (85%) blended with the original (15%).
+- `stickers` in a plan draw small white-framed anime photo cards that pop in and bounce on the beat
+  (used for the blurred floor under wide shots); `--range a,b` renders only that part as a preview.
