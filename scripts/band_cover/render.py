@@ -3,12 +3,17 @@
 + anime double-exposure overlays, piped into ffmpeg for subtitles and encoding.
 
 usage: render.py plan.json band.mp4 beats.json track.json subs.ass sources.json out.mp4
+       render.py ... out_prefix --stills 1.5,20.3,...   (only write PNG stills with subtitles)
 
 plan.json    edit plan (overlays, punch-ins, flashes, sections, end/fades). Optional keys:
              "audio":     {"src": name, "offset": s, "gain_db": g}  take the soundtrack from
                           another recording (offset = its time minus band time)
              "cutaways":  [{"t0","t1","src","offset","cx","cy","z0","z1","cx1","cy1","focus":[ta,tb]}]
                           replace the base picture with another camera (e.g. a wide shot)
+             cutaway "feet": src_y, "feet_y": out_y  lift the picture so that source row lands on
+                          that output row (the gap below is mirrored); "floor_blur": [y0,y1]
+                          fades into a blur between those rows
+             overlay "box": [y, h], "feather": [top, bottom]  where the anime band sits
              "moves":     [{"t0","t1","z0","z1","cx","cy","snap"}] fixed-centre zoom ramps
                           on the band footage
              "crf", "maxrate", "bufsize"  encoder settings (default crf 18, uncapped)
@@ -47,20 +52,34 @@ class OverlayClip:
 
     def __init__(self, ov, sources):
         self.ov, self.sources = ov, sources
+        self.H = ov.get("box", [OV_Y, OV_H])[1]
         self.seg_i, self.proc, self.read, self.left, self.last = -1, None, None, 0, None
+
+    def still(self, dt):
+        """The single frame shown dt seconds into the overlay."""
+        for i, seg in enumerate(self.ov["segs"]):
+            out_du = seg[2] / (seg[6] if len(seg) > 6 else 1.0)
+            if dt < out_du or i == len(self.ov["segs"]) - 1:
+                self._open(i)
+                for _ in range(max(1, min(int(dt * FPS) + 1, int(round(out_du * FPS))))):
+                    f = self.read()
+                    self.last = f if f is not None else self.last
+                self.close()
+                return self.last
+            dt -= out_du
 
     def _open(self, i):
         if self.proc:
             self.proc.kill()
         src, st, du, x, y, h = self.ov["segs"][i][:6]
         speed = self.ov["segs"][i][6] if len(self.ov["segs"][i]) > 6 else 1.0
-        w = int(round(h * 0.75))
+        w = int(round(h * OUT_W / self.H))
         out_du = du / speed
         vf = (f"setpts=(PTS-STARTPTS)/{speed},crop={w}:{h}:{x}:{y},"
-              f"scale={OUT_W}:{OV_H}:flags=lanczos,unsharp=5:5:0.45:5:5:0,fps={FPS}")
+              f"scale={OUT_W}:{self.H}:flags=lanczos,unsharp=5:5:0.45:5:5:0,fps={FPS}")
         cmd = ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{st:.3f}", "-i", self.sources[src],
                "-t", f"{out_du + 0.2:.3f}", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
-        self.proc, self.read = ffmpeg_reader(cmd, OUT_W, OV_H)
+        self.proc, self.read = ffmpeg_reader(cmd, OUT_W, self.H)
         self.left = int(round(out_du * FPS))
         self.seg_i = i
 
@@ -78,6 +97,36 @@ class OverlayClip:
     def close(self):
         if self.proc:
             self.proc.kill()
+
+
+def grab(path, t):
+    """One source frame at time t."""
+    p, read = ffmpeg_reader(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{t:.3f}", "-i", path, "-frames:v", "1",
+                             "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], SRC_W, SRC_H)
+    f = read()
+    p.wait()
+    return f
+
+
+def feather_mask(h, top, bottom):
+    yy = np.arange(h, dtype=np.float32)
+    m = np.ones(h, np.float32)
+    if top:
+        m = np.minimum(m, yy / top)
+    if bottom:
+        m = np.minimum(m, (h - 1 - yy) / bottom)
+    m = np.clip(m, 0, 1)
+    return (m * m * (3 - 2 * m))[:, None, None]
+
+
+def floor_blur(img, y0, y1):
+    """Fade the picture below y0 into a slightly darker blur, complete at y1."""
+    small = cv2.resize(img, (OUT_W // 6, OUT_H // 6), interpolation=cv2.INTER_AREA)
+    blur = cv2.resize(cv2.GaussianBlur(small, (0, 0), sigmaX=45, sigmaY=14), (OUT_W, OUT_H), interpolation=cv2.INTER_CUBIC)
+    a = np.clip((np.arange(y0, OUT_H, dtype=np.float32) - y0) / (y1 - y0), 0, 1)
+    a = (a * a * (3 - 2 * a))[:, None, None]
+    img[y0:] = (img[y0:] * (1 - a) + blur[y0:].astype(np.float32) * (1 - 0.18 * a) * a).astype(np.uint8)
+    return img
 
 
 def main():
@@ -149,12 +198,9 @@ def main():
                 v = max(v, 0.7 * np.exp(-(t - f) / 0.09))
         return v
 
-    # vertical feather mask for the overlay band
-    yy = np.arange(OV_H, dtype=np.float32)
-    mask = np.clip(np.minimum(yy, OV_H - 1 - yy) / FEATHER, 0, 1)
-    mask = (mask * mask * (3 - 2 * mask))[:, None, None]
-
     ovs = plan["overlays"]
+    boxes = [o.get("box", [OV_Y, OV_H]) for o in ovs]
+    masks = [feather_mask(b[1], *o.get("feather", [FEATHER, FEATHER])) for o, b in zip(ovs, boxes)]
     clips = [None] * len(ovs)
 
     def ov_alpha(o, t):
@@ -168,61 +214,11 @@ def main():
             a *= min(1, (o["t1"] - t) / fout)
         return max(0.0, a)
 
-    band_proc, band_read = ffmpeg_reader(
-        ["ffmpeg", "-nostdin", "-v", "error", "-i", band_p, "-t", f"{END + 0.2:.3f}",
-         "-vf", f"fps={FPS}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], SRC_W, SRC_H)
-
-    au = plan.get("audio")
-    if au:
-        a_in = ["-ss", f"{au.get('offset', 0):.3f}", "-i", sources[au["src"]]]
-        gain = f"volume={au.get('gain_db', 0)}dB,"
-    else:
-        a_in, gain = ["-i", band_p], ""
-    af = (f"{gain}afade=t=out:st={plan['audio_fade_at']}:d={plan['audio_fade_dur']},"
-          f"aresample=48000,apad=whole_dur={END}")
-    vf = (f"ass={ass_p},format=yuv420p,setsar=1")
-    enc = subprocess.Popen(
-        ["ffmpeg", "-v", "error", "-y",
-         "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OUT_W}x{OUT_H}", "-r", str(FPS), "-i", "-",
-         *a_in, "-map", "0:v", "-map", "1:a:0", "-t", f"{END:.3f}",
-         "-vf", vf, "-af", af,
-         "-c:v", "libx264", "-preset", "slow", "-crf", str(plan.get("crf", 18)),
-         *(["-maxrate", plan["maxrate"], "-bufsize", plan["bufsize"]] if "maxrate" in plan else []),
-         "-profile:v", "high",
-         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-         "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out_p],
-        stdin=subprocess.PIPE)
+    stills = [float(x) for x in sys.argv[9].split(",")] if sys.argv[8:9] == ["--stills"] else None
 
     rng = np.random.default_rng(7)
-    last = None
-    for n in range(nframes):
-        t = n / FPS
-        fr = band_read()
-        if fr is None:
-            fr = last
-        last = fr
 
-        # ---- cutaway to another camera ------------------------------------
-        ci, c = cutaway(t)
-        for j, r in enumerate(cut_readers):
-            if r and j != ci:
-                r[0].kill()
-                cut_readers[j] = False
-        if c is not None:
-            if cut_readers[ci] is None:
-                dur = c["t1"] - c["t0"]
-                cut_readers[ci] = ffmpeg_reader(
-                    ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{c['t0'] + c.get('offset', 0):.3f}",
-                     "-i", sources[c["src"]], "-t", f"{dur + 0.2:.3f}", "-vf", f"fps={FPS}",
-                     "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], SRC_W, SRC_H)
-                cut_readers[ci] = (cut_readers[ci][0], cut_readers[ci][1], [None])
-            proc_c, read_c, hold = cut_readers[ci]
-            fc = read_c()
-            if fc is not None:
-                hold[0] = fc
-            if hold[0] is not None:
-                fr = hold[0]
-
+    def compose(t, fr, c, ov_frame):
         # ---- camera move -------------------------------------------------
         zbase = 1.06 + 0.025 * np.sin(2 * np.pi * t / 7.0)
         p, k = pulse(t)
@@ -253,7 +249,10 @@ def main():
             dx, dy = 7 * s * e, 4 * e * (rng.random() - 0.5)
         hw, hh = SRC_W / (2 * z), SRC_H / (2 * z)
         cx = float(np.clip(cx + dx, hw, SRC_W - hw))
-        cy = float(np.clip(cy + dy, hh, SRC_H - hh))
+        if c is not None and "feet" in c:
+            cy = max(hh, c["feet"] - (c["feet_y"] - OUT_H / 2) / (OUT_W / SRC_W * z) + dy)
+        else:
+            cy = float(np.clip(cy + dy, hh, SRC_H - hh))
         sc = (OUT_W / SRC_W) * z
         M = cv2.getRotationMatrix2D((cx, cy), rot, sc)
         M[0, 2] += OUT_W / 2 - cx
@@ -266,20 +265,19 @@ def main():
                 sig = 14 * blur * blur
                 out = cv2.GaussianBlur(out, (0, 0), sig)
 
+        if c is not None and "floor_blur" in c:
+            out = floor_blur(out, *c["floor_blur"])
+
         # ---- anime overlay -----------------------------------------------
         for i, o in enumerate(ovs):
             if o["t0"] <= t < o["t1"]:
-                if clips[i] is None:
-                    clips[i] = OverlayClip(o, sources)
-                a_img = clips[i].next()
+                a_img = ov_frame(i, o)
                 a = ov_alpha(o, t)
                 if a_img is not None and a > 0:
-                    band = out[OV_Y:OV_Y + OV_H].astype(np.float32)
-                    al = mask * a
-                    out[OV_Y:OV_Y + OV_H] = (band * (1 - al) + a_img.astype(np.float32) * al).astype(np.uint8)
-            elif clips[i] and t >= o["t1"]:
-                clips[i].close()
-                clips[i] = False
+                    y, h = boxes[i]
+                    band = out[y:y + h].astype(np.float32)
+                    al = masks[i] * a
+                    out[y:y + h] = (band * (1 - al) + a_img.astype(np.float32) * al).astype(np.uint8)
 
         # ---- flash / end fade --------------------------------------------
         fl = flash(t)
@@ -288,6 +286,82 @@ def main():
         if t >= plan["video_fade_at"]:
             g = max(0.0, 1 - (t - plan["video_fade_at"]) / (END - plan["video_fade_at"]))
             out = (out.astype(np.float32) * g).astype(np.uint8)
+        return out
+
+    if stills:
+        for t in stills:
+            ci, c = cutaway(t)
+            fr = grab(sources[c["src"]], t + c.get("offset", 0)) if c else grab(band_p, t)
+            out = compose(t, fr, c, lambda i, o: OverlayClip(o, sources).still(t - o["t0"]))
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24",
+                            "-s", f"{OUT_W}x{OUT_H}", "-i", "-", "-vf", f"setpts=PTS+{t}/TB,ass={ass_p}",
+                            "-frames:v", "1", f"{out_p}{t:05.2f}.png"], input=out.tobytes(), check=True)
+        return
+
+    band_proc, band_read = ffmpeg_reader(
+        ["ffmpeg", "-nostdin", "-v", "error", "-i", band_p, "-t", f"{END + 0.2:.3f}",
+         "-vf", f"fps={FPS}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], SRC_W, SRC_H)
+
+    au = plan.get("audio")
+    if au:
+        a_in = ["-ss", f"{au.get('offset', 0):.3f}", "-i", sources[au["src"]]]
+        gain = f"volume={au.get('gain_db', 0)}dB,"
+    else:
+        a_in, gain = ["-i", band_p], ""
+    af = (f"{gain}afade=t=out:st={plan['audio_fade_at']}:d={plan['audio_fade_dur']},"
+          f"aresample=48000,apad=whole_dur={END}")
+    vf = (f"ass={ass_p},format=yuv420p,setsar=1")
+    enc = subprocess.Popen(
+        ["ffmpeg", "-v", "error", "-y",
+         "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OUT_W}x{OUT_H}", "-r", str(FPS), "-i", "-",
+         *a_in, "-map", "0:v", "-map", "1:a:0", "-t", f"{END:.3f}",
+         "-vf", vf, "-af", af,
+         "-c:v", "libx264", "-preset", "slow", "-crf", str(plan.get("crf", 18)),
+         *(["-maxrate", plan["maxrate"], "-bufsize", plan["bufsize"]] if "maxrate" in plan else []),
+         "-profile:v", "high",
+         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+         "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out_p],
+        stdin=subprocess.PIPE)
+
+    def ov_frame(i, o):
+        if clips[i] is None:
+            clips[i] = OverlayClip(o, sources)
+        return clips[i].next()
+
+    last = None
+    for n in range(nframes):
+        t = n / FPS
+        fr = band_read()
+        if fr is None:
+            fr = last
+        last = fr
+
+        # ---- cutaway to another camera ------------------------------------
+        ci, c = cutaway(t)
+        for j, r in enumerate(cut_readers):
+            if r and j != ci:
+                r[0].kill()
+                cut_readers[j] = False
+        if c is not None:
+            if cut_readers[ci] is None:
+                dur = c["t1"] - c["t0"]
+                cut_readers[ci] = ffmpeg_reader(
+                    ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{c['t0'] + c.get('offset', 0):.3f}",
+                     "-i", sources[c["src"]], "-t", f"{dur + 0.2:.3f}", "-vf", f"fps={FPS}",
+                     "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], SRC_W, SRC_H)
+                cut_readers[ci] = (cut_readers[ci][0], cut_readers[ci][1], [None])
+            proc_c, read_c, hold = cut_readers[ci]
+            fc = read_c()
+            if fc is not None:
+                hold[0] = fc
+            if hold[0] is not None:
+                fr = hold[0]
+
+        out = compose(t, fr, c, ov_frame)
+        for i, o in enumerate(ovs):
+            if clips[i] and t >= o["t1"]:
+                clips[i].close()
+                clips[i] = False
 
         enc.stdin.write(out.tobytes())
         if n % 150 == 0:

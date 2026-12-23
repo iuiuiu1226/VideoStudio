@@ -29,3 +29,13 @@ Style reference: `docs/band_video_style.md`.
   shots the subtitles are raised to y 840/922 and the events are split at the cuts.
 - `focus` is a blur-to-sharp pull, `moves` are zoom ramps on the main camera, and an overlay segment's
   7th value is playback speed.
+
+## Lower-subtitle layout (`megane_full_plan_v4.json`, draft awaiting approval)
+
+- Subtitles sit at y 1190/1272 throughout (`subs/megane_cover_full_v4.ass`); the title shows from 0 s so an
+  early frame can be used as the cover.
+- Wide-camera cutaways use `feet`/`feet_y` to lift the band above the subtitles and `floor_blur` to fade the
+  floor below them.
+- Anime close-ups use `box` to sit higher, keeping eyes and mouths clear of the subtitles. The boxes at 44.77
+  and 57.55 reach lower because they hide phone glances.
+- `render.py ... prefix --stills 1.0,20.3` writes single frames for checking layout without a full render.
