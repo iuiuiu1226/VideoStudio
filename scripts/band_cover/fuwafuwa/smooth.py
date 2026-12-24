@@ -7,9 +7,15 @@ import cv2, os, subprocess, sys, numpy as np
 cv2.setNumThreads(1); DIS = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); gray = lambda f: cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)
 
 
+def flow(a, b):
+    """Motion from a to b, measured at 720 pixels wide so that 4K footage is as quick and steady as small clips."""
+    h, w = a.shape[:2]; s = max(1, w / 720); z = lambda f: cv2.resize(gray(f), (round(w / s), round(h / s)), interpolation=cv2.INTER_AREA) if s > 1 else gray(f)
+    f = DIS.calc(z(a), z(b), None); return cv2.resize(f, (w, h), interpolation=cv2.INTER_LINEAR) * np.float32(s) if s > 1 else f
+
+
 def between(a, b, k, flows=None):
     """Picture a fraction k of the way from a to b: both warped towards the middle, then mixed."""
-    k = np.float32(k); h, w = a.shape[:2]; f, r = flows or (DIS.calc(gray(a), gray(b), None), DIS.calc(gray(b), gray(a), None)); y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    k = np.float32(k); h, w = a.shape[:2]; f, r = flows or (flow(a, b), flow(b, a)); y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     p = cv2.remap(a, x - k * f[..., 0], y - k * f[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); q = cv2.remap(b, x - (1 - k) * r[..., 0], y - (1 - k) * r[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
     return cv2.addWeighted(p, float(1 - k), q, float(k), 0), (f, r)
 
