@@ -1,6 +1,6 @@
 """Write show.json for the ふわふわ時間 cover (cameras, anime double exposures, lyric times). Usage: make_show.py WORKDIR
 WORKDIR holds near.mp4 (moving camera, main picture and sound), stage.mp4 (behind the guitarist, facing the crowd), front1-3.mp4 (fixed, rebuilt by smooth.py), fix/ (smooth.py single),
-a3, a4, a5, a5s, a6, a7.mp4 (anime, cropped, 30 fps), a3r.mp4 (a3 196.5-200.3 rebuilt by smooth.py: the camera circles the band), Huninn.ttf, logo.png (make_logo.py) and lyr.txt (one "Japanese|Chinese" pair per line)."""
+a3, a4, a5, a5s, a6, a7.mp4 (anime, cropped, 30 fps), a3r.mp4 (a3 196.5-200.3 rebuilt by smooth.py at speed .8: the camera circles the band until the singer ends the line at 110.2), Huninn.ttf, logo.png (make_logo.py) and lyr.txt (one "Japanese|Chinese" pair per line)."""
 import json, os, sys; G = os.path.abspath(sys.argv[1]) + "/"
 B = lambda n: round(.132 + n / 3, 3)                                       # beat n (180 bpm); every camera change dissolves over DIS seconds around a beat
 DIS = .24; C = lambda n: round(B(n) - DIS / 2, 3) if n else 0
@@ -36,8 +36,8 @@ show = dict(end=128.7, lead=.07, font=G + "Huninn.ttf", fix=G + "fix", dissolve=
   O(90.0, WIDE, ("a7", 30.95, 1.15, .5, .5, 1, .42), ("a7", 31.43, 1.85, .5, .5, 1, .48), box=[0, 625], feather=[50, 105], op=.86, fin=.16),    # the lead freezes at the microphone: a funny face where the voice wobbles
   O(B(297), WIDE, ("a4", 52.0, 2.67, [.48, .54], .5, 1)),
   O(B(306), WIDE, ("a3", 216.55, .86, .55, .5, 1), ("a3", 109.35, 1.95, .5, .5, 1)),
-  O(B(316), WIDE, ("a3r", 0, 3.75, .5, .5, 1)),
-  O(B(330), WIDE, ("a3", 107.85, 1.45, .5, .5, 1)),
+  O(B(318), WIDE, ("a3r", 0, 4.35, .5, .5, 1), fin=.4, fout=.45),
+  O(110.55, WIDE, ("a3", 107.85, 1.45, .5, .5, 1), fin=.25),
   O(115.3, WIDE, ("a6", 81.02, 1.9, .47, .5, 1)),
   O(B(356), WIDE, ("a7", 38.2, 2.5, [.45, .55], .5, 1)),
   O(124.5, WIDE, ("a5s", .2, 2.95, .55, .5, 1), box=[120, 1180], feather=[180, 260], op=[[124.5, .6], [125.5, .7], [126.6, .96]], fin=.4, fout=0)],
