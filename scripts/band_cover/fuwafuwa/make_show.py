@@ -10,6 +10,7 @@ front = lambda n, part, zoom=1.7, cx=.45, cy=.5, **k: dict(t0=C(n), src=part, zo
 def L(t0, t1, zh, *ja, size=(84, 92), colour="F0569B"):                    # Instagram safe area: x 160-920, above y 1520
     two = max(j[2] if len(j) > 2 else 0 for j in ja); return dict(t0=t0, t1=t1, zh=zh, ja=[list(j) for j in ja], size=list(size) if two else [size[1]], y=[1282, 1390] if two else [1372], zy=1482 if two else 1470, colour=colour)
 WIDE, CLOSE = dict(box=[90, 740], feather=[120, 240], op=.72), dict(box=[70, 1180], feather=[150, 280], op=.62)    # whole anime band above the players / one or two characters
+MID = dict(box=[70, 750], feather=[110, 230], op=.72)
 def O(t0, look, *segs, **k): return {**look, **dict(t0=t0, t1=round(t0 + sum(s[2] for s in segs), 3), fin=.3, fout=.35, segs=[list(s) for s in segs]), **k}    # segs: clip, start, length, centre x (or slow pan), centre y, zoom, speed
 BLUE, PINK = "7A62D8", "F0569B"
 show = dict(end=128.7, lead=.07, font=G + "Huninn.ttf", fix=G + "fix", dissolve=DIS,
@@ -22,23 +23,24 @@ show = dict(end=128.7, lead=.07, font=G + "Huninn.ttf", fix=G + "fix", dissolve=
  title=dict(t1=8.35, text="ふわふわ時間", ruby="タイム", zh="輕飄飄的時間", by="一小節樂團 cover", size=140, y=1286, x=[172, 314, 454, 594, 746, 902], dy=[22, -30, 14, -36, 8, -32], rot=[8, -6, 5, -7, 4, -6],
   colours=["FF82BE", "FFAF96", "6ECDAA", "5AAFF0", "BE8CF0", "FF82BE"], step=[0, .33, .67, 1.0, 1.33, 1.67], **{"pass": [.13, 2.8, 5.46]}),
  # the guitar solo (70.8-87.5) belongs to the guitarist: full frame, no anime, no split picture
- overs=[                                                                   # mostly the anime band playing together; natural speed except one almost still picture
-  O(B(8), WIDE, ("a6", 11.82, 2.66, [.46, .56], .5, 1)),
-  O(B(32), WIDE, ("a4", 27.0, 2.67, [.42, .56], .5, 1)),
-  O(B(42), CLOSE, ("a3", 32.72, 3.2, .52, .5, 1), ("a7", 30.8, 1.5, .68, .5, 1)),
-  O(B(64), CLOSE, ("a7", 14.1, 2.3, .55, .42, 1.12), ("a3", 137.0, 2.05, .45, .5, 1)),
-  O(B(80), WIDE, ("a4", 48.0, 2.67, [.48, .54], .5, 1)),
-  O(B(96), WIDE, ("a4", 44.42, 2.76, [.46, .54], .5, 1)),
-  O(B(129), CLOSE, ("a7", 42.1, 2.45, .72, .5, 1)),
-  O(B(136), WIDE, ("a3", 153.68, 1.8, .5, .5, 1)),
-  O(B(157), WIDE, ("a4", 22.72, 1.98, .52, .5, 1)),
-  O(B(174), CLOSE, ("a3", 9.5, 2.6, .76, .5, 1)),
-  O(B(270), WIDE, ("a6", 74.86, .67, .5, .5, 1), ("a3", 107.95, 1.3, .5, .5, 1), ("a6", 87.0, 1.2, .5, .5, 1)),
-  O(B(296), WIDE, ("a7", 35.55, 2.67, [.4, .55], .5, 1)),
-  O(B(317), WIDE, ("a6", 81.02, 1.92, .45, .5, 1), ("a6", 69.7, 1.6, .5, .5, 1)),
-  O(B(328), WIDE, ("a3", 113.2, 2.35, .52, .5, 1)),
-  O(B(340), CLOSE, ("a7", 23.48, 1.4, .32, .5, 1), ("a7", 11.3, 1.65, .45, .5, 1)),
-  O(B(356), CLOSE, ("a5", 7.95, 2.2, .5, .12, 1, .5), op=.8),
+ overs=[                                                                   # none during the title; the user chose the clips at 18.5, 29.55 and 39.85
+  O(B(34), WIDE, ("a3", 52.75, 1.2, .5, .5, 1), ("a3", 87.98, 1.05, .52, .5, 1)),
+  O(14.2, WIDE, ("a3", 12.2, 2.85, .5, .5, 1), box=[70, 640], feather=[110, 200]),
+  O(18.5, MID, ("a3", 22.0, 5.2, .44, .5, 1)),
+  O(B(77), WIDE, ("a3", 18.0, 2.3, [.46, .52], .5, 1)),
+  O(29.55, WIDE, ("a6", 64.24, 2.62, .5, .5, 1), ("a6", 69.7, 2.05, .5, .5, 1)),
+  O(B(111), CLOSE, ("a7", 43.6, 2.4, .7, .5, 1)),
+  O(39.85, CLOSE, ("a3", 33.4, 3.3, .52, .5, 1), op=.72),
+  O(B(136), WIDE, ("a3", 122.98, 2.65, .5, .5, 1), box=[80, 600], feather=[110, 80]),
+  O(B(157), WIDE, ("a3", 77.05, 2.2, .5, .5, 1)),
+  O(B(174), CLOSE, ("a7", 28.0, 2.45, .55, .5, 1)),
+  O(B(270), WIDE, ("a3", 216.55, .86, .55, .5, 1), ("a3", 109.35, 1.95, .5, .5, 1)),
+  O(B(297), WIDE, ("a4", 52.0, 2.67, [.48, .54], .5, 1)),
+  O(B(316), WIDE, ("a3", 196.5, 3.75, .5, .5, 1)),
+  O(B(330), WIDE, ("a3", 107.85, 1.45, .5, .5, 1)),
+  O(B(338), CLOSE, ("a3", 9.55, 2.3, .76, .5, 1)),
+  O(115.3, WIDE, ("a6", 81.02, 1.9, .47, .5, 1)),
+  O(B(356), WIDE, ("a7", 38.2, 2.5, [.45, .55], .5, 1)),
   O(124.5, WIDE, ("a5s", .2, 2.95, .55, .5, 1), box=[120, 1180], feather=[180, 260], op=[[124.5, .6], [125.5, .7], [126.6, .96]], fin=.4, fout=0)],
  lyrics=[                                                                  # times read from the separated voice, two aligners plus the spectrogram
   L(8.72, 13.4, "今天突然看到你的身影好喜歡★好喜歡", ("ふとした", 8.85), ("仕草に", 9.53), ("今日も", 10.36, 1), ("ハート", 10.75, 1), ("ZUKI", 11.28, 1), ("★ZUKI", 11.7, 1)),
