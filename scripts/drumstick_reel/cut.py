@@ -2,6 +2,7 @@
 usage: cut.py CLIPDIR OUT.mp4 [--sheet PREFIX]   CLIPDIR/0/v is the reference recording, 1..7/v the band clips.
 Times called T are seconds in the reference recording; the film starts at T0."""
 import subprocess, sys, numpy as np, cv2
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D, OUT = sys.argv[1], sys.argv[2]; W, H, FPS = 1080, 1920, 30
 T0, T1 = 0.70, 21.90
 HDR = "setparams=color_trc=bt709,zscale=w=1080:h=1920:f=lanczos:pin=bt2020:p=bt709:tin=bt709:t=bt709:min=bt2020nc:m=bt709:rin=tv:r=tv:d=error_diffusion,format=yuv420p,"
@@ -23,9 +24,23 @@ N = round((T1 - T0) * FPS); FA, FB = [int(v) for v in sys.argv[3].split(",")] if
 for s in SHOTS: s['fa'], s['fb'] = round((s['a'] - T0) * FPS), round((s['b'] - T0) * FPS)          # cuts on whole frames
 VEL = [0.08, 0.20, 0.34]          # share of the width the picture moves in each whip frame
 
+TITLE = "POV：當鼓手不爽的時候"; FONT = ("/usr/share/fonts/opentype/noto/NotoSansCJK-Black.ttc", 3); SIZE, MID = 76, 296     # one line, middle of the text at this height
+
+def title():
+    """The title as (colour, opacity, top, bottom): white with a thin dark edge and a soft shadow, inside what Instagram shows."""
+    f = ImageFont.truetype(FONT[0], SIZE, index=FONT[1]); assert f.getname()[0].endswith("TC"), f.getname()
+    m = Image.new("L", (W, H)); s = Image.new("L", (W, H)); at = (W // 2, MID)
+    ImageDraw.Draw(m).text(at, TITLE, 255, f, "mm"); ImageDraw.Draw(s).text(at, TITLE, 255, f, "mm", stroke_width=5)
+    glow = np.asarray(s.filter(ImageFilter.GaussianBlur(11)), np.float32) / 255 * .55; m = np.asarray(m, np.float32) / 255; s = np.asarray(s, np.float32) / 255
+    a = np.maximum(np.maximum(glow, s * .92), m); c = np.where(a > 0, m / np.maximum(a, 1e-6), 0) * 255; ys = np.where(a.max(1) > .002)[0]; y0, y1 = ys[0], ys[-1] + 1
+    xs = np.where(s.max(0) > .5)[0]; print("title x %d-%d, y %d-%d" % (xs[0], xs[-1], np.where(s.max(1) > .5)[0][0], np.where(s.max(1) > .5)[0][-1]))
+    return c[y0:y1, :, None], a[y0:y1, :, None], y0, y1
+
+ZOOM = {3: "w=1242:h=2208"}, {3: "crop=1080:1920:50:0,"}             # the first catcher stands tall: a closer, lower crop leaves room for the title
+
 def load(clip, a, b):
     """60 fps RGB frames of one clip between a and b, as (first time, array)."""
-    a = max(0, a); vf = ("" if clip == 6 else HDR) + "fps=60" + (",scale=1080:1920:flags=lanczos,unsharp=5:5:0.35:5:5:0" if clip == 6 else "")
+    a = max(0, a); vf = ("" if clip == 6 else HDR.replace("w=1080:h=1920", ZOOM[0].get(clip, "w=1080:h=1920")) + ZOOM[1].get(clip, "")) + "fps=60" + (",scale=1080:1920:flags=lanczos,unsharp=5:5:0.35:5:5:0" if clip == 6 else "")
     p = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{a:.4f}", "-i", f"{D}/{clip}/v", "-t", f"{b - a:.4f}", "-an", "-vf", vf + ",scale=in_color_matrix=bt709:in_range=tv",
                         "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE, check=True).stdout
     return a, np.frombuffer(p, np.uint8).reshape(-1, H, W, 3)
@@ -64,10 +79,14 @@ def shot(s, buf, T, n):
     back = s.get("back", 0); hold = s["b"] - back - s["L"]; avail = s["end"] - s["s"]; t = T - s["L"]
     if s.get("freeze"):                                                                             # short clip, long hold: slow down, then keep the last picture with a slight push in
         im = pick(buf, s["s"] + min(t if t < .3 else .3 + (t - .3) / 2, avail)); z = 1 + .05 * t / hold
-        return cv2.warpAffine(im, np.float32([[z, 0, .45 * W * (1 - z)], [0, z, .35 * H * (1 - z)]]), (W, H), flags=cv2.INTER_CUBIC)
+        return cv2.warpAffine(im, np.float32([[z, 0, .45 * W * (1 - z)], [0, z, .10 * H * (1 - z)]]), (W, H), flags=cv2.INTER_CUBIC)
     if t >= hold: return pick(buf, s["end"] + t - hold, 2)
     x = float(np.clip(2 * avail - hold, 0, hold))                                                   # real speed first, then half speed so the pose lasts until the beat
     return pick(buf, s["s"] + (t if t < x else x + (t - x) / 2))
+
+TC, TA, TY0, TY1 = title()
+def lettered(im):
+    im = im.copy(); im[TY0:TY1] = (im[TY0:TY1] * (1 - TA) + TC * TA).round().astype(np.uint8); return im
 
 def frames():
     bufs = None; prev = None; cur = max(i for i, s in enumerate(SHOTS) if s["fa"] <= FA); buf = load(*source(SHOTS[cur]))
@@ -77,7 +96,7 @@ def frames():
         im = shot(SHOTS[cur], buf, T, n)
         if cur + 1 < len(SHOTS) and SHOTS[cur]["kind"] == "throw" and n + 1 == SHOTS[cur + 1]["fa"]:   # last frame of the throw already holds a little of the next picture
             bufs = load(*source(SHOTS[cur + 1])); nx = SHOTS[cur + 1]; im = cv2.addWeighted(im, .6, slide(pick(bufs, nx["s"] - (nx["L"] - T) * nx["v"], 2), 0, .2 * W), .4, 0)
-        yield n, T, im
+        yield n, T, lettered(im)
 
 af = f"atrim={T0}:{T1},asetpts=PTS-STARTPTS,afade=t=in:d=0.01,afade=t=out:st={T1 - T0 - .03:.3f}:d=0.03"
 enc = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-"] + (["-i", f"{D}/0/v", "-map", "0:v", "-map", "1:a:0", "-af", af] if FA == 0 and FB == N else []) + [
