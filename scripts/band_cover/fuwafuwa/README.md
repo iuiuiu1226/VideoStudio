@@ -2,7 +2,7 @@
 
 The crowd and the band come first. The anime band playing together is double-exposed over the ceiling above the real band (one or two characters over more of the picture, or under the guitarist during the solo). Floating pastel lyrics; ends on the anime logo. Version 1 put the anime inside small clouds; the user found that out of place.
 
-1. Prepare a work folder (see the text at the top of `make_show.py`). All clips are 30 fps copies. Anime crops: `a3` 860:440:50:0, `a4` 1040:588:120:0, `a5` 524:730:0:112, `a5s` 512:362:0:398 from 14.5 s, `a6` 520:330:0:416, `a7` 500:281:20:416.
+1. Prepare a work folder (see the text at the top of `make_show.py`). All clips are 30 fps copies. Anime crops: `a3` 860:440:50:0, `a4` 1040:588:120:0, `a5` 524:730:0:112, `a5s` 512:362:0:398 from 14.5 s, `a6` 520:330:0:416, `a7` 500:281:20:416. Every anime stretch stays inside one shot of the anime unless the cut is wanted.
 2. `smooth.py range front.mp4 front1.mp4 55.8 59.8` (also `front2` 94.5-100.9, `front3` 106.5-111.5) rebuilds the fixed camera, whose file is 24 fps stored as 30 with every fifth frame repeated. `smooth.py single` makes in-between pictures for the few single repeats in the other two cameras.
 3. `make_logo.py FRAME.png WORK/logo.png`, then `make_show.py WORK` writes `WORK/show.json` and checks the lyrics against `lyr.txt`.
 4. `render.py WORK/show.json WORK/part.mp4 --range a,b` renders picture only; run several ranges at once and join them. `--stills t1,t2 ig` draws frames with the area Instagram covers shaded red.
