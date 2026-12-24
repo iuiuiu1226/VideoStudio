@@ -1,6 +1,6 @@
 """Write show.json for the ふわふわ時間 cover (cameras, anime double exposures, lyric times). Usage: make_show.py WORKDIR
 WORKDIR holds near.mp4 (moving camera, main picture and sound), stage.mp4 (behind the guitarist, facing the crowd), front1-3.mp4 (fixed, rebuilt by smooth.py), fix/ (smooth.py single),
-a3, a4, a5, a5s, a6, a7.mp4 (anime, cropped, 30 fps), Huninn.ttf, logo.png (make_logo.py) and lyr.txt (one "Japanese|Chinese" pair per line)."""
+a3, a4, a5, a5s, a6, a7.mp4 (anime, cropped, 30 fps), a3r.mp4 (a3 196.5-200.3 rebuilt by smooth.py: the camera circles the band), Huninn.ttf, logo.png (make_logo.py) and lyr.txt (one "Japanese|Chinese" pair per line)."""
 import json, os, sys; G = os.path.abspath(sys.argv[1]) + "/"
 B = lambda n: round(.132 + n / 3, 3)                                       # beat n (180 bpm); every camera change dissolves over DIS seconds around a beat
 DIS = .24; C = lambda n: round(B(n) - DIS / 2, 3) if n else 0
@@ -15,7 +15,7 @@ def O(t0, look, *segs, **k): return {**look, **dict(t0=t0, t1=round(t0 + sum(s[2
 BLUE, PINK = "7A62D8", "F0569B"
 show = dict(end=128.7, lead=.07, font=G + "Huninn.ttf", fix=G + "fix", dissolve=DIS,
  offset=dict(near=0, stage=-.075, front1=1.467 - 55.8, front2=1.467 - 94.5, front3=1.467 - 106.5),
- sources={k: G + k + ".mp4" for k in ("near", "stage", "front1", "front2", "front3", "a3", "a4", "a5", "a5s", "a6", "a7")},
+ sources={k: G + k + ".mp4" for k in ("near", "stage", "front1", "front2", "front3", "a3", "a3r", "a4", "a5", "a5s", "a6", "a7")},
  shots=[near(0), stage(119, 1.3, .4), near(128), stage(140, 1.3, .4), near(148), front(164, "front1"), near(172), stage(184, [1.3, 1.45], .33), near(192), stage(208, 1.45, .3), near(212),
   stage(262, 1.2, .5), near(267),
   dict(t0=C(280), y=900, split=[dict(src="front2", zoom=1.75, cx=.42, cy=.55, light=.85), dict(src="stage", zoom=[1.7, 1.85], cx=.33, cy=.53, light=.72)]), near(296), stage(304, [1.3, 1.45], .36),
@@ -36,7 +36,7 @@ show = dict(end=128.7, lead=.07, font=G + "Huninn.ttf", fix=G + "fix", dissolve=
   O(B(174), CLOSE, ("a7", 28.0, 2.45, .55, .5, 1)),
   O(B(270), WIDE, ("a3", 216.55, .86, .55, .5, 1), ("a3", 109.35, 1.95, .5, .5, 1)),
   O(B(297), WIDE, ("a4", 52.0, 2.67, [.48, .54], .5, 1)),
-  O(B(316), WIDE, ("a3", 196.5, 3.75, .5, .5, 1)),
+  O(B(316), WIDE, ("a3r", 0, 3.75, .5, .5, 1)),
   O(B(330), WIDE, ("a3", 107.85, 1.45, .5, .5, 1)),
   O(B(338), CLOSE, ("a3", 9.55, 2.3, .76, .5, 1)),
   O(115.3, WIDE, ("a6", 81.02, 1.9, .47, .5, 1)),
