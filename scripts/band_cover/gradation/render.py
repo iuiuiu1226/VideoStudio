@@ -190,16 +190,16 @@ def endcard(im, t):
     if not E or t < E["t0"]: return im
     if not CARD:
         l = cv2.imread(E["logo"], cv2.IMREAD_UNCHANGED).astype(np.float32); CARD["logo"] = l
-    u = t - E["t0"]; q = smooth(u / E["tin"]); z = 1 + .05 * u / 3; g = np.clip(XX / W * .4 + YY / H * .75 - .08, 0, 1)[..., None]
+    u = (t - E["t0"]) / E["tin"]; z = 1 + .014 * u; g = np.clip(XX / W * .4 + YY / H * .75 - .08, 0, 1)[..., None]
     bg = np.array([44, 22, 214], np.float32) * (1 - g) ** 1.2 + np.array([150, 14, 22], np.float32) * g ** 1.1 + np.array([120, 10, 110], np.float32) * (g * (1 - g)) * 2
     def cloud(k):
         m = np.zeros((H, W), np.uint8)
         for cx, cy, r in ((0, -270, 300), (-250, -150, 270), (250, -150, 270), (-320, 70, 250), (320, 70, 250), (-170, 250, 260), (170, 250, 260), (0, 0, 380)): cv2.circle(m, (int((W / 2 + cx * k) * 16), int((H / 2 - 20 + cy * k) * 16)), int(r * k * 16), 255, -1, cv2.LINE_AA, 4)
         return m.astype(np.float32)[..., None] / 255
-    a = cloud(.02 + 3.4 * ease(u / (E["tin"] * .9))) if u < E["tin"] * .9 else 1.0          # a white cloud swells out of the live picture ...
-    w = im * (1 - a) + 252 * a; s = smooth((u - E["tin"] * .75) / (E["tin"] * .7)); c = cloud(3.4 - 2.46 * ease((u - E["tin"] * .75) / (E["tin"] * .8)) if u > E["tin"] * .75 else 3.4) if u > E["tin"] * .6 else np.ones((H, W, 1), np.float32)
-    if u > E["tin"] * .6: w = bg * (1 - c) + 252 * c if u > E["tin"] * .9 else w                # ... and settles as the card
-    l = CARD["logo"]; lw = E.get("width", 800) * (.86 + .14 * ease((u - E["tin"] * .7) / .9)) * z; k = lw / l.shape[1]; M = np.float32([[k, 0, W / 2 - lw / 2 + 14], [0, k, H / 2 - 20 - l.shape[0] * k / 2]]); r = cv2.warpAffine(l, M, (W, H), flags=cv2.INTER_CUBIC if k > 1 else cv2.INTER_AREA)
+    if u < .75: a = cloud(.02 + 3.4 * smooth(u / .75)); w = im * (1 - a) + 252 * a            # a white cloud swells out of the live picture ...
+    else: c = cloud(.94 + 2.48 * (1 - ease((u - .75) / 1.1))); w = bg * (1 - c) + 252 * c       # ... and settles as the card, the logo rising inside it
+    s = smooth((u - .42) / .5)
+    l = CARD["logo"]; lw = E.get("width", 800) * (.8 + .2 * ease((u - .42) / 1.3)) * z; k = lw / l.shape[1]; M = np.float32([[k, 0, W / 2 - lw / 2 + 14], [0, k, H / 2 - 20 - l.shape[0] * k / 2]]); r = cv2.warpAffine(l, M, (W, H), flags=cv2.INTER_CUBIC if k > 1 else cv2.INTER_AREA)
     al = np.clip(r[..., 3:] / 255, 0, 1) * s; return w * (1 - al) + r[..., :3] * al
 
 
