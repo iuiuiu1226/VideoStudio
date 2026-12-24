@@ -29,13 +29,27 @@ def read(path, i0, i1):
     return out
 
 
+class Stretch:
+    """Frames i0.. of a clip, read forwards as they are needed: 4K frames do not all fit in memory."""
+    def __init__(s, path, i0): s.c = cv2.VideoCapture(path); s.c.set(1, i0); s.i = -1; s.f = {}
+    def __getitem__(s, k):
+        while s.i < k:
+            ok, f = s.c.read(); s.i += 1; s.f[s.i] = f; s.f.pop(s.i - 4, None)
+        return s.f[k]
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "range":
-        a, b = (round(float(v) * 30) for v in sys.argv[4:6]); sp = float(sys.argv[6]) if len(sys.argv) > 6 else 1; F = read(sys.argv[2], a, b + 12); s = [cv2.resize(gray(f), (180, 320), interpolation=cv2.INTER_AREA).astype(np.float32) for f in F]
+        a, b = (round(float(v) * 30) for v in sys.argv[4:6]); sp = float(sys.argv[6]) if len(sys.argv) > 6 else 1; c = cv2.VideoCapture(sys.argv[2]); c.set(1, a); s = []
+        while len(s) < b + 12 - a:
+            ok, f = c.read()
+            if not ok: break
+            s.append(cv2.resize(gray(f), (180, 320), interpolation=cv2.INTER_AREA).astype(np.float32))
+        F = Stretch(sys.argv[2], a); n = len(s); w, h = int(c.get(3)), int(c.get(4))
         d = np.array([9.] + [np.abs(p - q).mean() for p, q in zip(s[1:], s)]); med = np.array([np.median(d[max(0, i - 7):i + 8]) for i in range(len(d))]); q = d / np.maximum(med, .3); k = int(np.argmin(q[1:7])) + 1; rep = [k]
         while k + 6 < len(q): k += min((4, 5, 6), key=lambda g: q[k + g] + (0 if g == 5 else .45)); rep.append(k)      # every fifth frame is a repeat, even where flashing lights hide it
-        keep = [i for i in range(len(F)) if i not in rep]
-        m, c0 = np.polyfit(np.arange(len(keep)), keep, 1); print("real frames %d of %d, spacing %.3f (24 fps = 1.25)" % (len(keep), len(F), m)); h, w = F[0].shape[:2]
+        keep = [i for i in range(n) if i not in rep]
+        m, c0 = np.polyfit(np.arange(len(keep)), keep, 1); print("real frames %d of %d, spacing %.3f (24 fps = 1.25)" % (len(keep), n, m))
         e = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", "30", "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "fast", "-crf", "8", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-threads", "1", sys.argv[3]], stdin=subprocess.PIPE); last, fl = None, None
         for j in range(int((b - a) / sp)):
             u = np.clip((j * sp - c0) / m, 0, len(keep) - 1.001); i = int(u); k = u - i
