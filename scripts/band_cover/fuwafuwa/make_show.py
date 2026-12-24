@@ -1,45 +1,46 @@
-"""Write show.json for the ふわふわ時間 cover (cameras, anime clouds, lyric times). Usage: make_show.py WORKDIR
-WORKDIR holds near.mp4 (moving camera, main picture and sound), stage.mp4 (behind the guitarist, facing the crowd), front.mp4 (fixed),
-a3, a4, a6, a7.mp4 (anime, cropped, 30 fps), Huninn.ttf, logo.png (make_logo.py) and lyr.txt (one "Japanese|Chinese" pair per line)."""
+"""Write show.json for the ふわふわ時間 cover (cameras, anime double exposures, lyric times). Usage: make_show.py WORKDIR
+WORKDIR holds near.mp4 (moving camera, main picture and sound), stage.mp4 (behind the guitarist, facing the crowd), front1-3.mp4 (fixed, rebuilt by smooth.py), fix/ (smooth.py single),
+a3, a4, a5, a5s, a6, a7.mp4 (anime, cropped, 30 fps), Huninn.ttf, logo.png (make_logo.py) and lyr.txt (one "Japanese|Chinese" pair per line)."""
 import json, os, sys; G = os.path.abspath(sys.argv[1]) + "/"
-B = lambda n: round(.132 + n / 3, 3)                                       # beat n (180 bpm); cuts sit on beats
-near = lambda n, **k: dict(t0=B(n) if n else 0, src="near", **k)
-stage = lambda n, zoom=1.35, cx=.36, cy=.52, **k: dict(t0=B(n) if n else 0, src="stage", zoom=zoom, cx=cx, cy=cy, light=.8, **k)
-front = lambda n, zoom=1.7, cx=.41, cy=.62, **k: dict(t0=B(n), src="front", zoom=zoom, cx=cx, cy=cy, light=.88, **k)
-crowd = lambda n, st, sp, **k: dict(near(n, **k), start=st, speed=sp)       # crowd shots may run a little slower than the song
+B = lambda n: round(.132 + n / 3, 3)                                       # beat n (180 bpm); every camera change dissolves over DIS seconds around a beat
+DIS = .24; C = lambda n: round(B(n) - DIS / 2, 3) if n else 0
+near = lambda n, **k: dict(t0=C(n), src="near", **k)
+stage = lambda n, zoom=1.35, cx=.36, cy=.52, **k: dict(t0=C(n), src="stage", zoom=zoom, cx=cx, cy=cy, light=.8, **k)
+front = lambda n, part, zoom=1.7, cx=.45, cy=.5, **k: dict(t0=C(n), src=part, zoom=zoom, cx=cx, cy=cy, light=.88, **k)    # front1-3: stretches rebuilt by smooth.py
 def L(t0, t1, zh, *ja, size=(84, 92), colour="F0569B"):                    # Instagram safe area: x 160-920, above y 1520
     two = max(j[2] if len(j) > 2 else 0 for j in ja); return dict(t0=t0, t1=t1, zh=zh, ja=[list(j) for j in ja], size=list(size) if two else [size[1]], y=[1282, 1390] if two else [1372], zy=1482 if two else 1470, colour=colour)
-def A(t0, t1, at, s, *segs, **k): return dict(t0=t0, t1=t1, at=list(at), s=s, segs=[list(x) for x in segs], **k)   # segs: clip, start, length, speed, [centre x], [last frame]
+WIDE, CLOSE, LOW = dict(box=[90, 740], feather=[120, 240], op=.72), dict(box=[70, 1180], feather=[150, 280], op=.62), dict(box=[960, 780], feather=[240, 180], op=.8)    # whole anime band above the players / one or two characters / under the guitarist, clear of the face
+def O(t0, look, *segs, **k): return {**look, **dict(t0=t0, t1=round(t0 + sum(s[2] for s in segs), 3), fin=.3, fout=.35, segs=[list(s) for s in segs]), **k}    # segs: clip, start, length, centre x (or slow pan), centre y, zoom, speed
 BLUE, PINK = "7A62D8", "F0569B"
-show = dict(end=128.7, lead=.07, font=G + "Huninn.ttf", offset=dict(near=0, stage=-.075, front=1.467, a3=0, a4=0, a6=0, a7=0),
- sources={k: G + k + ".mp4" for k in ("near", "stage", "front", "a3", "a4", "a6", "a7")},
- shots=[near(0), stage(15, 1.25, .62, .5), near(20), crowd(59, 19.93, .93), near(63), crowd(67, 23.12, .73), front(70), near(73), crowd(92, 30.86, .78), near(96),
-  front(119, cy=.475), near(128), stage(140, 1.3, .4), near(148), front(164, 1.7, .36), near(172), stage(184, [1.3, 1.45], .33), near(192), stage(208, 1.45, .3), near(212),
-  dict(t0=B(232), y=900, split=[dict(src="near", zoom=1, cy=.36), dict(src="stage", zoom=[1.75, 1.95], cx=.27, cy=.535, light=.72)]), near(248), stage(262, 1.2, .5), near(267),
-  dict(t0=B(280), y=900, split=[dict(src="front", zoom=1.75, cx=.4, cy=.55, light=.85), dict(src="stage", zoom=[1.7, 1.85], cx=.33, cy=.53, light=.72)]), near(296), stage(304, 1.4, .36, .52), near(312),
-  front(316, 1.6, .45), stage(324, 1.25, .5), near(332), stage(336, 1.3, .55), near(340), stage(343, [1.35, 1.45], .42), near(352), stage(360, 1.4, .36), near(364), stage(372, 1.3, .55), near(376)],
- bank=[[0, 1600], [7.0, 1600], [8.1, 1940], [122.8, 1940], [124.4, 1610], [125.9, 1560], [126.35, 1500], [126.92, -80], [130, -80]],
- clouds=[dict(t0=.1, t1=8.0, x=70, y=640, s=.62), dict(t0=.1, t1=8.0, x=960, y=330, s=.5, kind=1, vx=-7), dict(t0=40.2, t1=50.6, x=80, y=300, s=.6, kind=1), dict(t0=40.2, t1=50.6, x=980, y=520, s=.45, vx=-7), dict(t0=123.3, t1=127.2, x=110, y=330, s=.7), dict(t0=123.3, t1=127.2, x=960, y=260, s=.55, kind=1, vx=-7)],
+show = dict(end=128.7, lead=.07, font=G + "Huninn.ttf", fix=G + "fix", dissolve=DIS,
+ offset=dict(near=0, stage=-.075, front1=1.467 - 55.8, front2=1.467 - 94.5, front3=1.467 - 106.5),
+ sources={k: G + k + ".mp4" for k in ("near", "stage", "front1", "front2", "front3", "a3", "a4", "a5", "a5s", "a6", "a7")},
+ shots=[near(0), stage(119, 1.3, .4), near(128), stage(140, 1.3, .4), near(148), front(164, "front1"), near(172), stage(184, [1.3, 1.45], .33), near(192), stage(208, 1.45, .3), near(212),
+  dict(t0=C(232), y=900, split=[dict(src="near", zoom=1, cy=.36), dict(src="stage", zoom=[1.75, 1.95], cx=.27, cy=.535, light=.72)]), near(248), stage(262, 1.2, .5), near(267),
+  dict(t0=C(280), y=900, split=[dict(src="front2", zoom=1.75, cx=.42, cy=.55, light=.85), dict(src="stage", zoom=[1.7, 1.85], cx=.33, cy=.53, light=.72)]), near(296), stage(304, [1.3, 1.45], .36),
+  front(316, "front3", 1.6), near(328), stage(336, [1.3, 1.45], .45), near(356), stage(364, 1.35, .36), near(372)],
  title=dict(t1=8.35, text="ふわふわ時間", ruby="タイム", zh="輕飄飄的時間", by="一小節樂團 cover", size=140, y=1286, x=[172, 314, 454, 594, 746, 902], dy=[22, -30, 14, -36, 8, -32], rot=[8, -6, 5, -7, 4, -6],
   colours=["FF82BE", "FFAF96", "6ECDAA", "5AAFF0", "BE8CF0", "FF82BE"], step=[0, .33, .67, 1.0, 1.33, 1.67], **{"pass": [.13, 2.8, 5.46]}),
- bubbles=[                                                                 # lead a little more often, the other four about equally
-  A(2.95, 5.35, (350, 405), .62, ("a3", 14.3, 99, 1)),
-  A(10.75, 13.4, (300, 400), .62, ("a3", 200.45, 99, .5)),
-  A(17.4, 19.4, (300, 400), .62, ("a7", 30.8, 99, .46)),
-  A(21.9, 26.0, (330, 400), .62, ("a3", 136.87, 2.6, .17, .42), ("a3", 137.32, 99, .9, .42)),
-  A(34.05, 36.9, (290, 362), .62, ("a3", 76.4, 99, .98)),
-  A(45.45, 48.4, (540, 400), .66, ("a3", 122.95, 99, .95)),
-  A(52.6, 55.6, (330, 400), .62, ("a3", 50.87, 99, .5, .42)),
-  A(57.6, 60.1, (330, 400), .62, ("a3", 94.85, 99, .34)),
-  A(72.13, 74.13, (720, 1440), .6, ("a6", 62.68, 99, .2, .82), fill=1.4),
-  A(74.13, 76.13, (720, 1440), .6, ("a3", 218.24, 99, .08, .74), fill=1.15),
-  A(78.8, 82.75, (690, 1440), .58, ("a3", 106.42, 1.33, 1), ("a3", 107.92, 1.33, .95), ("a3", 113.25, 99, .35)),
-  A(90.05, 92.5, (300, 400), .62, ("a3", 216.62, .95, .8), ("a3", 217.55, 99, .25)),
-  A(113.46, 115.2, (330, 400), .62, ("a3", 192.27, 99, .7, .42)),
-  A(115.45, 117.4, (330, 400), .62, ("a3", 111.45, 99, .6)),
-  A(120.5, 123.1, (330, 400), .62, ("a4", 11.4, 99, .33)),
-  A(124.5, 125.6, (540, 440), .8, ("a6", 33.2, 99, 1, .26), fill=1.5, front=1),
-  A(125.6, 127.3, (540, 440), .98, ("a3", 59.42, 99, .2), front=1)],
+ overs=[                                                                   # mostly the anime band playing together; natural speed except one almost still picture
+  O(B(8), WIDE, ("a6", 11.82, 2.66, [.46, .56], .5, 1)),
+  O(B(32), WIDE, ("a4", 27.0, 2.67, [.42, .56], .5, 1)),
+  O(B(42), CLOSE, ("a3", 32.72, 3.2, .52, .5, 1), ("a7", 30.8, 1.5, .68, .5, 1)),
+  O(B(64), CLOSE, ("a7", 14.1, 2.3, .55, .42, 1.12), ("a3", 137.0, 2.05, .45, .5, 1)),
+  O(B(80), WIDE, ("a4", 48.0, 2.67, [.48, .54], .5, 1)),
+  O(B(96), WIDE, ("a4", 44.42, 2.76, [.46, .54], .5, 1)),
+  O(B(129), CLOSE, ("a7", 42.1, 2.45, .72, .5, 1)),
+  O(B(136), WIDE, ("a3", 153.68, 2.66, .5, .5, 1)),
+  O(B(157), WIDE, ("a4", 22.72, 1.98, .52, .5, 1)),
+  O(B(174), CLOSE, ("a3", 9.5, 2.6, .76, .5, 1)),
+  O(B(216), LOW, ("a6", 14.88, 2.42, .58, .5, 1)),
+  O(B(250), LOW, ("a6", 64.37, 2.5, .5, .5, 1)),
+  O(B(270), WIDE, ("a6", 74.86, .67, .5, .5, 1), ("a3", 107.95, 1.3, .5, .5, 1), ("a6", 87.0, 1.2, .5, .5, 1)),
+  O(B(296), WIDE, ("a7", 35.55, 2.67, [.4, .55], .5, 1)),
+  O(B(317), WIDE, ("a6", 81.02, 1.92, .45, .5, 1), ("a6", 69.7, 1.6, .5, .5, 1)),
+  O(B(328), WIDE, ("a3", 113.2, 2.35, .52, .5, 1)),
+  O(B(340), CLOSE, ("a7", 23.48, 1.4, .32, .5, 1), ("a3", 172.06, 1.36, .5, .5, 1)),
+  O(B(356), CLOSE, ("a5", 7.95, 2.2, .5, .12, 1, .5), op=.8),
+  O(124.5, WIDE, ("a5s", .2, 2.95, .55, .5, 1), box=[120, 1180], feather=[180, 260], op=[[124.5, .6], [125.5, .7], [126.6, .96]], fin=.4, fout=0)],
  lyrics=[                                                                  # times read from the separated voice, two aligners plus the spectrogram
   L(8.72, 13.4, "今天突然看到你的身影好喜歡★好喜歡", ("ふとした", 8.85), ("仕草に", 9.53), ("今日も", 10.36, 1), ("ハート", 10.75, 1), ("ZUKI", 11.28, 1), ("★ZUKI", 11.7, 1)),
   L(14.1, 17.3, "深深閱讀你的笑臉我的臉也會發熱！", ("さりげな", 14.26), ("笑顔を", 15.0), ("深読み", 15.75, 1), ("しすぎて", 16.38, 1)),
@@ -62,11 +63,11 @@ show = dict(end=128.7, lead=.07, font=G + "Huninn.ttf", offset=dict(near=0, stag
   L(120.35, 123.28, "考慮安排卻一點也不自然", ("全然", 120.46), ("自然じゃないよね", 121.39, 1), colour=BLUE),
   L(123.28, 124.52, "啊～算了", ("あぁ", 123.42), ("もういいや", 123.92), size=(84, 96)),
   L(124.52, 126.75, "睡吧！睡吧！睡吧！", ("寝ちゃお", 124.63), ("寝ちゃお", 125.15), ("寝ちゃおーっ！", 125.62, 1), size=(84, 112))],
- card=dict(t0=126.95, logo=G + "logo.png", width=860, bg=[242, 240, 242], dot=[178, 160, 245]))
+ card=dict(t0=126.72, fade=.55, logo=G + "logo.png", width=860, bg=[242, 240, 242], dot=[178, 160, 245]))
 json.dump(show, open(G + "show.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-t = show["shots"] + [dict(t0=126.95)]; s = {}
+t = show["shots"] + [dict(t0=show["card"]["t0"])]; s = {}
 for a, b in zip(t, t[1:]): k = "split" if "split" in a else a["src"]; s[k] = s.get(k, 0) + b["t0"] - a["t0"]
-print("seconds per camera:", {k: round(v, 1) for k, v in s.items()}, "| anime on screen %.1f s" % sum(b["t1"] - b["t0"] for b in show["bubbles"]))
+print("seconds per camera:", {k: round(v, 1) for k, v in s.items()}, "| anime on screen %.1f s" % sum(b["t1"] - b["t0"] for b in show["overs"]))
 f = lambda x: "".join(c for c in x if c not in "　 \n"); want = [l.strip().split("|") for l in open(G + "lyr.txt", encoding="utf-8") if l.strip()]
 ja = f("".join(j[0] for l in show["lyrics"] for j in l["ja"])); zh = []
 for l in show["lyrics"]:
