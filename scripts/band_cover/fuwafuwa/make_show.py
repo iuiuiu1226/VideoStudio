@@ -9,18 +9,19 @@ stage = lambda n, zoom=1.35, cx=.36, cy=.52, **k: dict(t0=C(n), src="stage", zoo
 front = lambda n, part, zoom=1.7, cx=.45, cy=.5, **k: dict(t0=C(n), src=part, zoom=zoom, cx=cx, cy=cy, light=.88, **k)    # front1-3: stretches rebuilt by smooth.py
 def L(t0, t1, zh, *ja, size=(84, 92), colour="F0569B"):                    # Instagram safe area: x 160-920, above y 1520
     two = max(j[2] if len(j) > 2 else 0 for j in ja); return dict(t0=t0, t1=t1, zh=zh, ja=[list(j) for j in ja], size=list(size) if two else [size[1]], y=[1282, 1390] if two else [1372], zy=1482 if two else 1470, colour=colour)
-WIDE, CLOSE, LOW = dict(box=[90, 740], feather=[120, 240], op=.72), dict(box=[70, 1180], feather=[150, 280], op=.62), dict(box=[960, 780], feather=[240, 180], op=.8)    # whole anime band above the players / one or two characters / under the guitarist, clear of the face
+WIDE, CLOSE = dict(box=[90, 740], feather=[120, 240], op=.72), dict(box=[70, 1180], feather=[150, 280], op=.62)    # whole anime band above the players / one or two characters
 def O(t0, look, *segs, **k): return {**look, **dict(t0=t0, t1=round(t0 + sum(s[2] for s in segs), 3), fin=.3, fout=.35, segs=[list(s) for s in segs]), **k}    # segs: clip, start, length, centre x (or slow pan), centre y, zoom, speed
 BLUE, PINK = "7A62D8", "F0569B"
 show = dict(end=128.7, lead=.07, font=G + "Huninn.ttf", fix=G + "fix", dissolve=DIS,
  offset=dict(near=0, stage=-.075, front1=1.467 - 55.8, front2=1.467 - 94.5, front3=1.467 - 106.5),
  sources={k: G + k + ".mp4" for k in ("near", "stage", "front1", "front2", "front3", "a3", "a4", "a5", "a5s", "a6", "a7")},
  shots=[near(0), stage(119, 1.3, .4), near(128), stage(140, 1.3, .4), near(148), front(164, "front1"), near(172), stage(184, [1.3, 1.45], .33), near(192), stage(208, 1.45, .3), near(212),
-  dict(t0=C(232), y=900, split=[dict(src="near", zoom=1, cy=.36), dict(src="stage", zoom=[1.75, 1.95], cx=.27, cy=.535, light=.72)]), near(248), stage(262, 1.2, .5), near(267),
+  stage(262, 1.2, .5), near(267),
   dict(t0=C(280), y=900, split=[dict(src="front2", zoom=1.75, cx=.42, cy=.55, light=.85), dict(src="stage", zoom=[1.7, 1.85], cx=.33, cy=.53, light=.72)]), near(296), stage(304, [1.3, 1.45], .36),
   front(316, "front3", 1.6), near(328), stage(336, [1.3, 1.45], .45), near(356), stage(364, 1.35, .36), near(372)],
  title=dict(t1=8.35, text="ふわふわ時間", ruby="タイム", zh="輕飄飄的時間", by="一小節樂團 cover", size=140, y=1286, x=[172, 314, 454, 594, 746, 902], dy=[22, -30, 14, -36, 8, -32], rot=[8, -6, 5, -7, 4, -6],
   colours=["FF82BE", "FFAF96", "6ECDAA", "5AAFF0", "BE8CF0", "FF82BE"], step=[0, .33, .67, 1.0, 1.33, 1.67], **{"pass": [.13, 2.8, 5.46]}),
+ # the guitar solo (70.8-87.5) belongs to the guitarist: full frame, no anime, no split picture
  overs=[                                                                   # mostly the anime band playing together; natural speed except one almost still picture
   O(B(8), WIDE, ("a6", 11.82, 2.66, [.46, .56], .5, 1)),
   O(B(32), WIDE, ("a4", 27.0, 2.67, [.42, .56], .5, 1)),
@@ -32,8 +33,6 @@ show = dict(end=128.7, lead=.07, font=G + "Huninn.ttf", fix=G + "fix", dissolve=
   O(B(136), WIDE, ("a3", 153.68, 1.8, .5, .5, 1)),
   O(B(157), WIDE, ("a4", 22.72, 1.98, .52, .5, 1)),
   O(B(174), CLOSE, ("a3", 9.5, 2.6, .76, .5, 1)),
-  O(B(216), LOW, ("a6", 14.88, 2.42, .58, .5, 1)),
-  O(B(250), LOW, ("a6", 64.37, 2.5, .5, .5, 1)),
   O(B(270), WIDE, ("a6", 74.86, .67, .5, .5, 1), ("a3", 107.95, 1.3, .5, .5, 1), ("a6", 87.0, 1.2, .5, .5, 1)),
   O(B(296), WIDE, ("a7", 35.55, 2.67, [.4, .55], .5, 1)),
   O(B(317), WIDE, ("a6", 81.02, 1.92, .45, .5, 1), ("a6", 69.7, 1.6, .5, .5, 1)),
