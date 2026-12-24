@@ -25,6 +25,7 @@ plan.json    edit plan (overlays, punch-ins, flashes, sections, end/fades). Opti
              "to_black":  [t0, t1]  smooth fade of the picture to black under the logo
              "crf", "maxrate", "bufsize"  encoder settings (default crf 18, uncapped)
              "audio_bitrate"  default 192k
+             "src_scale": camera files are this many times 720x1280 (default 1); plan coordinates stay in 720p
              "upscale":   "linear" (default), "cubic" or "lanczos": how the 720p camera picture is enlarged
              overlay segs: [src, start, dur, x, y, h(, speed)]
 beats.json   {"beats": [...seconds], "accent_parity": 0|1}
@@ -39,7 +40,7 @@ import cv2
 import numpy as np
 
 OUT_W, OUT_H, FPS = 1080, 1920, 30
-SRC_W, SRC_H = 720, 1280
+SRC_W, SRC_H = 720, 1280          # plan coordinates; the camera files may be larger (plan "src_scale")
 OV_Y, OV_H = 240, 1440          # overlay band: 3:4 region centred vertically
 FEATHER = 200
 
@@ -210,10 +211,10 @@ def logo_mips(path):
     return [cv2.resize(im, None, fx=f, fy=f, interpolation=cv2.INTER_AREA) for f in (0.2, 0.35, 0.5)] + [im]
 
 
-def grab(path, t):
+def grab(path, t, k=1):
     """One source frame at time t."""
     p, read = ffmpeg_reader(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{t:.3f}", "-i", path, "-frames:v", "1",
-                             "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], SRC_W, SRC_H)
+                             "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], int(SRC_W * k), int(SRC_H * k))
     f = read()
     p.wait()
     return f
@@ -247,6 +248,7 @@ def main():
     track = json.load(open(track_p))
     sources = json.load(open(src_p))
     END = plan["end"]
+    K = plan.get("src_scale", 1)     # camera files are K x 720p
     nframes = int(round(END * FPS))
 
     beat_t = np.array(beats["beats"])
@@ -376,6 +378,8 @@ def main():
         M = cv2.getRotationMatrix2D((cx, cy), rot, sc)
         M[0, 2] += OUT_W / 2 - cx
         M[1, 2] += OUT_H / 2 - cy
+        if K != 1:
+            M[:, :2] /= K
         out = cv2.warpAffine(fr, M, (OUT_W, OUT_H), flags=upscale, borderMode=cv2.BORDER_REFLECT)
         if c is not None and "focus" in c:
             ta, tb = c["focus"]
@@ -427,7 +431,7 @@ def main():
     if stills:
         for t in stills:
             ci, c = cutaway(t)
-            fr = grab(sources[c["src"]], t + c.get("offset", 0)) if c else grab(band_p, t)
+            fr = grab(sources[c["src"]], t + c.get("offset", 0), K) if c else grab(band_p, t, K)
             out = compose(t, fr, c, lambda i, o: OverlayClip(o, sources).still(t - o["t0"]),
                           lambda i, s: StickerClip(s, sources).still(t - s["t0"]))
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24",
@@ -438,7 +442,7 @@ def main():
     band_proc, band_read = ffmpeg_reader(
         ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{span[0]:.3f}", "-i", band_p,
          "-t", f"{span[1] - span[0] + 0.2:.3f}",
-         "-vf", f"fps={FPS}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], SRC_W, SRC_H)
+         "-vf", f"fps={FPS}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], int(SRC_W * K), int(SRC_H * K))
 
     au = plan.get("audio")
     if au:
@@ -491,7 +495,7 @@ def main():
                 cut_readers[ci] = ffmpeg_reader(
                     ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{(t if t - c['t0'] > 0.04 else c['t0']) + c.get('offset', 0):.3f}",
                      "-i", sources[c["src"]], "-t", f"{dur + 0.2:.3f}", "-vf", f"fps={FPS}",
-                     "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], SRC_W, SRC_H)
+                     "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], int(SRC_W * K), int(SRC_H * K))
                 cut_readers[ci] = (cut_readers[ci][0], cut_readers[ci][1], [None])
             proc_c, read_c, hold = cut_readers[ci]
             fc = read_c()

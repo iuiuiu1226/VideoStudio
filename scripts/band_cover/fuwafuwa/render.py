@@ -42,7 +42,7 @@ def view(v, t, a, b, w, h, tag):
     """One camera cropped to w x h. zoom 1 = full width; cx, cy = centre of the crop (0-1); pairs move slowly from first to second value."""
     f = clip(v["src"], tag).at(v["start"] + (t - a) * v["speed"] if "start" in v else t + P["offset"][v["src"]]); fh, fw = f.shape[:2]; k = smooth((t - a) / (b - a)); mix = lambda n, d: (lambda q: np.interp(t, *zip(*q)) if isinstance(q, list) and isinstance(q[0], list) else q[0] + (q[1] - q[0]) * k if isinstance(q, list) else q)(v.get(n, d))
     z = mix("zoom", 1.0); cw = fw / z; sc = w / cw; ch = h / sc; x0 = np.clip(mix("cx", .5) * fw - cw / 2, 0, fw - cw); y0 = np.clip(mix("cy", .5) * fh - ch / 2, 0, max(fh - ch, 0))
-    im = cv2.warpAffine(f, np.float32([[sc, 0, -x0 * sc], [0, sc, -y0 * sc]]), (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32); im += .35 * (im - BLUR(im, 2.0)); g = v.get("light")
+    im = cv2.warpAffine(f, np.float32([[sc, 0, -x0 * sc], [0, sc, -y0 * sc]]), (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32); im += P.get("sharpen", .35) * (im - BLUR(im, 2.0)); g = v.get("light")
     return np.clip(im, 0, 255) if not g else 255 * (np.clip(im, 0, 255) / 255) ** g                       # the stage camera is dark: lift it a little so faces in the crowd show
 
 
