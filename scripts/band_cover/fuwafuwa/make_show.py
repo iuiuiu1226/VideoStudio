@@ -23,19 +23,19 @@ show = dict(end=128.7, lead=.07, font=G + "Huninn.ttf", fix=G + "fix", dissolve=
  title=dict(t1=8.35, text="ふわふわ時間", ruby="タイム", zh="輕飄飄的時間", by="一小節樂團 cover", size=140, y=1286, x=[172, 314, 454, 594, 746, 902], dy=[22, -30, 14, -36, 8, -32], rot=[8, -6, 5, -7, 4, -6],
   colours=["FF82BE", "FFAF96", "6ECDAA", "5AAFF0", "BE8CF0", "FF82BE"], step=[0, .33, .67, 1.0, 1.33, 1.67], **{"pass": [.13, 2.8, 5.46]}),
  # the guitar solo (70.8-87.5) belongs to the guitarist: full frame, no anime, no split picture
- overs=[                                                                   # none during the title; the user chose the clips at 18.5, 29.55 and 39.85
+ overs=[                                                                   # none during the title; the user chose the clips at 18.5, 29.55 and 39.85, and asked for the guitar at 68.35
   O(B(34), WIDE, ("a3", 52.75, 1.2, .5, .5, 1), ("a3", 87.98, 1.05, .52, .5, 1)),
   O(14.2, WIDE, ("a3", 12.2, 2.85, .5, .5, 1), box=[70, 640], feather=[110, 200]),
   O(18.5, MID, ("a3", 22.0, 5.2, .44, .5, 1)),
   O(B(77), WIDE, ("a3", 18.0, 2.3, [.46, .52], .5, 1)),
   O(29.55, WIDE, ("a6", 64.24, 2.62, .5, .5, 1), ("a6", 69.7, 2.05, .5, .5, 1)),
-  O(B(111), CLOSE, ("a7", 43.6, 2.4, .7, .5, 1)),
   O(39.85, CLOSE, ("a3", 33.4, 3.3, .52, .5, 1), op=.72),
   O(B(136), WIDE, ("a3", 122.98, 2.65, .5, .5, 1), box=[80, 600], feather=[110, 80]),
   O(B(157), WIDE, ("a3", 77.05, 2.2, .5, .5, 1)),
-  O(B(174), CLOSE, ("a7", 28.0, 2.45, .55, .5, 1)),
-  O(B(270), WIDE, ("a3", 216.55, .86, .55, .5, 1), ("a3", 109.35, 1.95, .5, .5, 1)),
+  O(68.35, WIDE, ("a7", 9.64, 1.45, .58, .5, 1), ("a3", 38.7, 1.1, .47, .5, 1, .76), box=[80, 860], feather=[120, 260], op=.76, fout=.28),    # anime guitar close-ups lead from the crowd into the solo
+  O(90.0, WIDE, ("a7", 30.95, 1.15, .5, .5, 1, .42), ("a7", 31.43, 1.85, .5, .5, 1, .48), box=[0, 625], feather=[50, 105], op=.86, fin=.16),    # the lead freezes at the microphone: a funny face where the voice wobbles
   O(B(297), WIDE, ("a4", 52.0, 2.67, [.48, .54], .5, 1)),
+  O(B(306), WIDE, ("a3", 216.55, .86, .55, .5, 1), ("a3", 109.35, 1.95, .5, .5, 1)),
   O(B(316), WIDE, ("a3r", 0, 3.75, .5, .5, 1)),
   O(B(330), WIDE, ("a3", 107.85, 1.45, .5, .5, 1)),
   O(B(338), CLOSE, ("a3", 9.55, 2.3, .76, .5, 1)),
