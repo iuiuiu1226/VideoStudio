@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 W, H, FPS = 1080, 1920, 30
 P = json.load(open(sys.argv[1], encoding="utf-8")); OUT = sys.argv[2]
-BEATS = np.array(P["beats"]); BLUR = lambda a, s: cv2.GaussianBlur(a, (0, 0), s)
+BLUR = lambda a, s: cv2.GaussianBlur(a, (0, 0), s)
 PAL = np.array([[96, 205, 255], [150, 130, 255], [255, 105, 185], [255, 150, 110], [255, 214, 102], [255, 150, 110], [255, 105, 185], [150, 130, 255], [96, 205, 255]], np.float32)[:, ::-1]
 YY, XX = np.mgrid[0:H, 0:W].astype(np.float32)
 ease = lambda x: 1 - (1 - np.clip(x, 0, 1)) ** 3
@@ -47,7 +47,7 @@ def live(t):
     e = P["shots"][n + 1]["t0"] if n + 1 < len(P["shots"]) else P["end"]
     f = clip(s["src"], n).at(t + P["offset"][s["src"]]); h, w = f.shape[:2]
     k = smooth((t - s["t0"]) / (e - s["t0"])); mix = lambda a: np.interp(t, *zip(*s[a])) if isinstance(s[a][0], list) else s[a][0] + (s[a][1] - s[a][0]) * k
-    d = t - BEATS[BEATS <= t + 1e-6]; z = mix("zoom") * (1 + .014 * np.exp(-d.min() / .11) if len(d) else 1)
+    z = mix("zoom")
     cw = w / z; sc = W / cw; x0 = np.clip(mix("cx") * w - cw / 2, 0, w - cw); y0 = mix("top") * h
     M = np.array([[sc, 0, -x0 * sc], [0, sc, -y0 * sc]], np.float32)
     im = cv2.warpAffine(f, M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
@@ -81,10 +81,10 @@ def panel(im, p, t):
     bx, by, bw, bh = p["box"]; f = cv2.resize(f, (bw, bh), interpolation=cv2.INTER_LANCZOS4).astype(np.float32); f = np.clip(f + .5 * (f - BLUR(f, 2.2)), 0, 255)
     if "colour" in p:                                             # black and white until the colour runs in from the left
         q = (t - p["colour"][0]) / (p["colour"][1] - p["colour"][0]); xs = np.arange(bw, dtype=np.float32) / bw; m = smooth((q * 1.35 - xs) / .35)[None, :, None]; g = f.mean(2, keepdims=True) * .92; f = g + (f - g) * m
-    i, o = ease((t - a) / p.get("tin", .3)), ease((t - (b - p.get("tout", .16))) / p.get("tout", .16)) if p.get("tout", .16) else 0
-    dx, dy = np.array(p.get("from", [0, -900])) * (1 - i) + np.array(p.get("to", [0, -900])) * o ** 2
+    i, o = ease((t - a) / p.get("tin", .4)), smooth((t - (b - p.get("tout", .25))) / p.get("tout", .25)) if p.get("tout", .25) else 0; fade = smooth((t - a) / p.get("tin", .4)) * (1 - o)
+    dx, dy = np.array(p.get("from", [0, -46])) * (1 - i) + np.array(p.get("to", [0, -20])) * o
     if "drift" in p: q = smooth((t - p["drift"][0]) / (p["drift"][1] - p["drift"][0])); dx += p["drift"][2] * (1 - q)
-    if "snap" in p: dx += p["snap"][1] * (1 - back((t - p["snap"][0]) / .28) if t >= p["snap"][0] else 1)
+    if "snap" in p: dx += p["snap"][1] * (1 - smooth((t - p["snap"][0]) / .45))
     z = 1 + (p["grow"] - 1) * smooth((t - a) / (b - a)) if "grow" in p else 1
     R = cv2.getRotationMatrix2D((bw / 2, bh / 2), p.get("rot", 0), z); R[:, 2] += [bx + dx, by + dy]
     q = np.array(p.get("cut", [[0, 0], [1, 0], [1, 1], [0, 1]]), np.float32) * [bw, bh]; q = (np.c_[q, np.ones(4)] @ R.T)
@@ -94,8 +94,8 @@ def panel(im, p, t):
     T = R.copy(); T[:, 2] -= [x0, y0]; sz = (int(x1 - x0), int(y1 - y0))
     pic = cv2.warpAffine(f, T, sz, flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     def mask(v): m = np.zeros((sz[1], sz[0]), np.uint8); cv2.fillPoly(m, [np.round((v - [x0, y0]) * 16).astype(np.int32)], 255, cv2.LINE_AA, 4); return m.astype(np.float32)[..., None] / 255
-    mi, mo = mask(q), mask(out); r = im[y0:y1, x0:x1]; sh = BLUR(mo[..., 0], 14)[..., None]
-    r[:] = r * (1 - .45 * sh); r[:] = r * (1 - mo) + 255 * mo; r[:] = r * (1 - mi) + pic * mi
+    mi, mo = mask(q), mask(out); r = im[y0:y1, x0:x1]; mi, mo = mi * fade, mo * fade; sh = BLUR(mo[..., 0], 14)[..., None]
+    r[:] = r * (1 - .45 * sh); r[:] = r * (1 - mo) + 255 * (mo - mi) + pic * mi
 
 
 # ---------- lyrics ----------
@@ -120,9 +120,9 @@ def build():
             size = L["size"][r] if isinstance(L["size"], list) else L["size"]; tot = sum(font(size).getlength(c["s"]) for c in cs)
             size = int(min(size, size * L.get("fit", 760) / tot)); f = font(size); tot = sum(f.getlength(c["s"]) for c in cs); x = L.get("x", W / 2) - tot / 2 + L.get("dx", [0, 0, 0])[r]
             for c in cs:
-                units = [(ch, k) for k, ch in enumerate(c["s"])] if c.get("fx") in ("wave", "gather", "swell", "close", "mess") else [(c["s"], 0)]
+                units = [(ch, k) for k, ch in enumerate(c["s"])] if "ts" in c or c.get("fx") in ("wave", "gather", "swell", "close", "mess") else [(c["s"], 0)]
                 for ch, k in units:
-                    w = f.getlength(ch); WORDS.append(dict(L=L, t=c["t"] + k * c.get("step", 0), t0=c["t"], k=k, n=len(units), x=x + w / 2, cx=L.get("x", W / 2), y=L["y"][r], g=glyph(ch, size, L.get("stroke", 12)), fx=c.get("fx"), size=size, te=c.get("te", L["t1"]))); x += w
+                    w = f.getlength(ch); WORDS.append(dict(L=L, t=(c["ts"][k] if "ts" in c else c["t"] + k * c.get("step", 0)) - P.get("lead", 0), t0=c["t"], k=k, n=len(units), x=x + w / 2, cx=L.get("x", W / 2), y=L["y"][r], g=glyph(ch, size, L.get("stroke", 12)), fx=c.get("fx"), size=size, te=c.get("te", L["t1"]))); x += w
         L["zhg"] = [glyph(s, int(min(46, 46 * 760 / font(46).getlength(s))), 7, 1) for s in L["zh"]]
 
 
@@ -143,17 +143,16 @@ def lyrics(im, t):
     for w in WORDS:
         L = w["L"]
         if not w["t"] - .02 <= t < L["t1"]: continue
-        u = t - w["t"]; al = min(1, u / .07 + .3) * (1 - smooth((t - L["t1"] + .12) / .12)); z = .55 + .45 * back(u / .24); x, y, rot = w["x"], w["y"], 0; sat = 1; fx = w["fx"]; mid = (w["n"] - 1) / 2
-        b = t - BEATS[BEATS <= t + 1e-6]; z *= 1 + .035 * np.exp(-b.min() / .1) if len(b) else 1
-        if fx == "wave": y += 13 * np.sin(t * 5.2 - w["k"] * .8); rot = 6 * np.sin(t * 3.1 - w["k"] * .8)
+        u = t - w["t"]; al = smooth(u / .13) * (1 - smooth((t - L["t1"] + .12) / .12)); z = .9 + .1 * ease(u / .22); x, y, rot = w["x"], w["y"], 0; fx = w["fx"]; mid = (w["n"] - 1) / 2
+        if fx == "wave": y += 7 * np.sin(t * 1.6 - w["k"] * .9); rot = 2.5 * np.sin(t * 1.2 - w["k"] * .9)
         if fx == "gather": q = ease(u / .55); x += (w["k"] - mid) * 150 * (1 - q); y += (-1) ** w["k"] * 230 * (1 - q); rot = (1 - q) * 70 * (-1) ** w["k"]; z = .7 + .3 * q
         if fx == "swell": z *= 1 + .16 * smooth((t - w["t0"]) / 1.0); x += (w["k"] - mid) * w["size"] * .15 * smooth((t - w["t0"]) / 1.0)
         if fx == "close": x += (w["k"] - mid) * w["size"] * .42 * (1 - smooth((t - w["t0"] - .1) / 1.1))
-        if fx == "mess": rot = (9, -12, 7, -8, 13, -6, 10)[w["k"] % 7] * (1 + .25 * np.sin(t * 4 + w["k"])); y += (-9, 11, -5, 12, -12, 6, -8)[w["k"] % 7]
-        if fx == "ghost": al *= .5 + .12 * np.sin(t * 6)
+        if fx == "mess": rot = (9, -12, 7, -8, 13, -6, 10)[w["k"] % 7]; y += (-9, 11, -5, 12, -12, 6, -8)[w["k"] % 7]
+        if fx == "ghost": al *= .58
         g0 = L.get("grey")
         def colour(x0, x1, y0, y1):
-            yy, xx = YY[y0:y1, x0:x1], XX[y0:y1, x0:x1]; c = rainbow((xx / W * .5 + yy / H * .25) - t * .16)
+            yy, xx = YY[y0:y1, x0:x1], XX[y0:y1, x0:x1]; c = rainbow((xx / W * .5 + yy / H * .25) - t * .07)
             if g0: q = (t - g0[0]) / (g0[1] - g0[0]); m = smooth((q * 1.3 - xx / W) / .3)[..., None]; c = 150 + (c - 150) * m
             return c
         put(im, w["g"], x, y, z, rot, al, colour, np.array([255, 255, 255], np.float32))
@@ -181,7 +180,7 @@ def title(im, t):
     o = 1 - smooth((t - T["t1"] + .25) / .25)
     for n, (g, (s, z, y, k)) in enumerate(zip(TITLE, T["rows"])):    # big rainbow title, small white lines beneath
         if n: put(im, g, W / 2, y, 1, 0, o, np.array([255, 255, 255], np.float32), np.array([64, 28, 44], np.float32))
-        else: put(im, g, W / 2, y + 4 * np.sin(t * 2.2), 1, 0, o, lambda x0, x1, y0, y1: rainbow(XX[y0:y1, x0:x1] / W * .5 - t * .1), np.array([255, 255, 255], np.float32))
+        else: put(im, g, W / 2, y, 1, 0, o, lambda x0, x1, y0, y1: rainbow(XX[y0:y1, x0:x1] / W * .5 - t * .05), np.array([255, 255, 255], np.float32))
 
 
 CARD = {}
@@ -205,8 +204,6 @@ def endcard(im, t):
 
 def frame(t):
     im, bottom, s = live(t); lights(im, t, bottom, s)
-    for f in P["flashes"]:
-        if f <= t < f + .3: im += (255 - im) * (.75 * (1 - (t - f) / .3) ** 2)
     for p in P["panels"]: panel(im, p, t)
     lyrics(im, t); badge(im, t); title(im, t); im = endcard(im, t); return np.clip(im, 0, 255).astype(np.uint8)
 
