@@ -7,7 +7,9 @@ cut.json: clips  {name: [file, camera time of its first frame]}           30 fps
           shots  [[out time, camera time, {options}], ...]                camera time null = stay in step with the sound
           words  [{at, to, style, text, x, y}, ...]                 out times, see words.py (set ROUND_FONT to the font file)
           shake  {at, to, jolt, tremble, turn, zoom}                    out times: a knock (px) that dies away, then a nervous tremble (px, degrees) under a slight zoom that hides the edges
-          options: zoom, cx, cy (number, or [[camera time, value], ...] for a move), track (npy of [t, x, y] the crop follows), bw
+          anime  [{at, to, box: [top, height], feather: [top, bottom], op, fin, fout, segs: [[file, start, length, fx, zoom], ...]}, ...]    out times: drawn clips double-exposed over the ceiling
+          wavs   {"2": [file, time of its start]}                       a sound part that comes from another recording
+          options: dissolve (s, the shot before fades under this one), zoom, cx, cy (number, or [[camera time, value], ...] for a move), track (npy of [t, x, y] the crop follows), bw
 """
 import cv2, json, numpy as np, subprocess, sys
 
@@ -23,9 +25,9 @@ def camera(t):
 def sound():
     out = np.zeros((round(END * SR), 2)); J = P.get("joins") or [XF] * (len(P["sound"]) - 1); N = [round(j * SR / 2) for j in J]; ramp = lambda n: np.sin(np.linspace(0, np.pi / 2, 2 * n))
     for i, (a, b, g) in enumerate(P["sound"]):
-        p, q = N[i - 1] if i else 0, N[i] if i < len(N) else 0; A, B = round(a * SR) - p, round(b * SR) + q; tail = (P.get("tails") or {}).get(str(i))
+        p, q = N[i - 1] if i else 0, N[i] if i < len(N) else 0; wav, base = (P.get("wavs") or {}).get(str(i), [P["wav"], 0]); a -= base; b -= base; p = min(p, round(a * SR)); A, B = round(a * SR) - p, round(b * SR) + q; tail = (P.get("tails") or {}).get(str(i))
         if tail: B = round((b + tail[1]) * SR)  # the music runs on under the next part while it fades
-        x = np.frombuffer(subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", P["wav"], "-af", f"atrim=start_sample={A}:end_sample={B}", "-ac", "2", "-f", "f64le", "-"], capture_output=True, check=True).stdout).reshape(-1, 2) * 10 ** (g / 20)
+        x = np.frombuffer(subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", wav, "-af", f"atrim=start_sample={A}:end_sample={B}", "-ac", "2", "-f", "f64le", "-"], capture_output=True, check=True).stdout).reshape(-1, 2) * 10 ** (g / 20)
         w = np.ones(len(x)); s = round(START[i] * SR) - (round(a * SR) - A)
         if i: w[:2 * p] = ramp(p)
         else: w[:round(.02 * SR)] = np.linspace(0, 1, round(.02 * SR))
@@ -60,8 +62,28 @@ def shake(t):
     x = on * (q["jolt"] * .55 * d * s + T * n(6.1, 9.3, .4)); y = on * (-q["jolt"] * d * np.cos(2 * np.pi * 7.5 * u) + T * n(7.3, 10.7, 1.7)); return cv2.getRotationMatrix2D((W / 2, H / 2), on * q["turn"] * (1.6 * d * s + n(5.2, 8.1, 2.9)), 1 + q["zoom"] * on) + np.float32([[0, 0, x], [0, 0, y]])
 
 
+def ease(v): v = float(np.clip(v, 0, 1)); return v * v * (3 - 2 * v)
+
+
+def anime(im, p, t):
+    if not p["at"] <= t < p["to"]: return
+    (y, h), (a, b), u, k, n = p["box"], p.get("feather", [110, 230]), t - p["at"], 0, p["segs"]
+    while k < len(n) - 1 and u >= n[k][2] - 1e-6: u -= n[k][2]; k += 1
+    f, st, du, fx, zo = n[k]; c = CL.setdefault("anime " + f, (Clip(f), 1e9))[0]; f = c.at(round((st + min(u, du - 1 / FPS)) * FPS)); fh, fw = f.shape[:2]; z = max(W / fw, h / fh) * zo; x = np.clip(fx * fw - W / z / 2, 0, fw - W / z); y0 = (fh - h / z) / 2
+    f = cv2.warpAffine(f, np.float32([[z, 0, -x * z], [0, z, -y0 * z]]), (W, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32); r = np.arange(h); m = np.array([ease(v / max(a, 1)) * ease((h - 1 - v) / max(b, 1)) for v in r], np.float32)[:, None, None]
+    m *= p.get("op", .72) * ease((t - p["at"] + 1 / FPS) / p.get("fin", .2)) * ease((p["to"] - t) / p.get("fout", .3)); q = im[y:y + h]; q[:] = np.clip(q * (1 - m) + f * m + .5, 0, 255).astype(np.uint8)
+
+
 def picture(t):
-    k = [i for i, s in enumerate(P["shots"]) if s[0] <= t + 1e-6][-1]; t0, src, o = P["shots"][k]; ct = camera(t) if src is None else src + t - t0
+    k = [i for i, s in enumerate(P["shots"]) if s[0] <= t + 1e-6][-1]; im = live(t, k); s = P["shots"][k]; d = s[2].get("dissolve", 0)
+    if t < s[0] + d: v = ease((t - s[0] + .5 / FPS) / d); im = cv2.addWeighted(live(s[0] - 1 / FPS, k - 1), 1 - v, im, v, 0)
+    for p in P.get("anime", []): anime(im, p, t)
+    if P.get("words"): import words; im = words.draw(np.ascontiguousarray(im), P["words"], t)
+    return im
+
+
+def live(t, k):
+    t0, src, o = P["shots"][k]; ct = camera(t) if src is None else src + t - t0
     name = next(n for n, (c, a) in CL.items() if a - 1e-6 <= ct < a + c.n / FPS); c, a = CL[name]; f = c.at(round((ct - a) * FPS)); h, w = f.shape[:2]
     z = val(o.get("zoom", 1), ct); cx, cy = val(o.get("cx", .5), ct), val(o.get("cy", .5), ct)
     if "track" in o:
@@ -72,7 +94,6 @@ def picture(t):
     M = np.float64([[s, 0, -x * s], [0, s, -y * s], [0, 0, 1]]); q = P.get("shake"); warp = lambda m: cv2.warpAffine(f, m, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
     im = np.mean([warp(shake(t + e) @ M).astype(np.float32) for e in np.linspace(-.008, .008, 9)], 0).round().astype(np.uint8) if q and q["at"] - .03 < t < q["to"] else warp(M[:2])
     if o.get("bw"): g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY); im = cv2.merge([g, g, g])
-    if P.get("words"): import words; im = words.draw(np.ascontiguousarray(im), P["words"], t)
     return im
 
 
