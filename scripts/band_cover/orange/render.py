@@ -3,6 +3,7 @@
 usage: render.py cut.json OUT.mp4 [--range a,b | --stills t1,t2,...]      sound: render.py cut.json OUT.wav --sound
 cut.json: clips  {name: [file, camera time of its first frame]}           30 fps working clips of the camera original
           sound  [[from, to, gain dB], ...]                               camera seconds, joined with crossfades of "joins" seconds (default "crossfade", .03)
+          tails  {"0": [lead, tail]}                               part 0 starts fading lead s before its cut and runs on tail s
           shots  [[out time, camera time, {options}], ...]                camera time null = stay in step with the sound
           words  [{at, to, style, text, x, y}, ...]                 out times, see words.py (set ROUND_FONT to the font file)
           options: zoom, cx, cy (number, or [[camera time, value], ...] for a move), track (npy of [t, x, y] the crop follows), bw
@@ -21,12 +22,14 @@ def camera(t):
 def sound():
     out = np.zeros((round(END * SR), 2)); J = P.get("joins") or [XF] * (len(P["sound"]) - 1); N = [round(j * SR / 2) for j in J]; ramp = lambda n: np.sin(np.linspace(0, np.pi / 2, 2 * n))
     for i, (a, b, g) in enumerate(P["sound"]):
-        p, q = N[i - 1] if i else 0, N[i] if i < len(N) else 0; A, B = round(a * SR) - p, round(b * SR) + q
+        p, q = N[i - 1] if i else 0, N[i] if i < len(N) else 0; A, B = round(a * SR) - p, round(b * SR) + q; tail = (P.get("tails") or {}).get(str(i))
+        if tail: B = round((b + tail[1]) * SR)  # the music runs on under the next part while it fades
         x = np.frombuffer(subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", P["wav"], "-af", f"atrim=start_sample={A}:end_sample={B}", "-ac", "2", "-f", "f64le", "-"], capture_output=True, check=True).stdout).reshape(-1, 2) * 10 ** (g / 20)
         w = np.ones(len(x)); s = round(START[i] * SR) - (round(a * SR) - A)
         if i: w[:2 * p] = ramp(p)
         else: w[:round(.02 * SR)] = np.linspace(0, 1, round(.02 * SR))
-        if q: w[-2 * q:] = ramp(q)[::-1]
+        if tail: m = round(sum(tail) * SR); w[-m:] *= np.sqrt(np.clip(1 - np.linspace(0, 1, m) ** 2, 0, 1))
+        elif q: w[-2 * q:] = ramp(q)[::-1]
         x = x * w[:, None]; k = max(0, -s); e = min(len(out), s + len(x)); out[s + k:e] += x[k:e - s]
     m = round(P.get("fade_out", .05) * SR); out[-m:] *= np.linspace(1, 0, m)[:, None]; print("sound %.3f s, peak %.3f, joins at %s" % (END, np.abs(out).max(), START[1:-1].round(3).tolist()))
     subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "f64le", "-ar", str(SR), "-ac", "2", "-i", "-", "-c:a", "pcm_s16le", OUT], input=np.clip(out, -1, 1).tobytes(), check=True)
