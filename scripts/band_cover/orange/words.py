@@ -10,7 +10,7 @@ STYLE = {"lyric": [(ROUND, 0, 74, ORANGE, 7, 1.6, 0), (ROUND, 0, 42, WHITE, 5, .
          "crowd": [(BLACK, 3, 86, WHITE, 9, 0, .12), (BLACK, 3, 44, WHITE, 6, 0, .12)], "band": [(BLACK, 3, 118, BLUE, 11, 0, .12), (BLACK, 3, 44, WHITE, 6, 0, .12)], "singer": [(BLACK, 3, 124, PINK, 11, 0, .12)],
          "band_long": [(BLACK, 3, 78, BLUE, 9, 0, .12), (BLACK, 3, 44, WHITE, 6, 0, .12)],
          "note": [(BLACK, 3, 74, WHITE, 8, 0, .12), (BLACK, 3, 108, PINK, 10, 0, .12)],
-         "title": [(ROUND, 0, 44, WHITE, 5, .8, 0), (ROUND, 0, 104, ORANGE, 9, 2.4, 0), (ROUND, 0, 44, WHITE, 5, .8, 0)]}
+         "title": [(ROUND, 0, 60, WHITE, 6, 1.1, 0), (ROUND, 0, 152, ORANGE, 12, 3.4, 0), (ROUND, 0, 60, WHITE, 6, 1.1, 0)]}
 
 
 def line(t, s):

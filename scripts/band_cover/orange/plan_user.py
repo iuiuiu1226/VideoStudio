@@ -11,7 +11,7 @@ shots = [[0, None, {}], [f(T[1]), None, {}], [f(o(193.75)), 14.5, {"zoom": 1.55,
 L = lambda a, b, jp, zh: {"at": round(o(a), 2), "to": round(o(b), 2), "style": "lyric", "text": [jp, zh], "y": .705}
 V = lambda a, b, t: {"at": round(o(a), 2), "to": round(o(b), 2), "style": "singer", "text": [t], "y": .27, "x": .56}
 B = lambda a, b, t: {**V(a, b, t), "style": "band", "text": [t, "（團員喊的）"], "y": .283}
-words = [{"at": 0, "to": round(o(14.88), 2), "style": "title", "text": ["SPYAIR", "オレンジ", "一小節樂團 cover"], "y": .205, "x": .4},
+words = [{"at": 0, "to": round(o(14.88), 2), "style": "title", "text": ["SPYAIR", "オレンジ", "一小節樂團 cover"], "y": .212, "x": .4},
          {"at": round(o(16.28), 2), "to": round(o(19.93), 2), "style": "note", "text": ["第一次砸場地的招牌", "很緊張……"], "y": .772, "x": .5},
          L(171.95, 177.05, "少し苦い　オレンジのよう", "像帶著些許苦味的橘子"), L(177.12, 181.25, "後に残った切なさ", "那份留在心裡的惆悵"),
          L(181.4, 183.8, "あと1秒だけ", "再一秒就好"), L(183.8, 186.1, "もう1秒だけ", "再多一秒就好"), L(186.18, 191.1, "なんて　惜しみながら行くよ", "即使如此不捨，也要繼續前行"),
