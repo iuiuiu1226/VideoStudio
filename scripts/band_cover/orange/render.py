@@ -19,7 +19,7 @@ START = np.cumsum([0] + [b - a for a, b, _ in P["sound"]]); END = float(START[-1
 
 def camera(t):
     """Camera time that is heard at output time t."""
-    i = min(int(np.searchsorted(START, t + 1e-6, "right")) - 1, len(P["sound"]) - 1); return P["sound"][i][0] + t - START[i]
+    i = min(int(np.searchsorted(START, t + 1e-3, "right")) - 1, len(P["sound"]) - 1); return P["sound"][i][0] + t - START[i]
 
 
 def sound():
@@ -84,7 +84,7 @@ def picture(t):
 
 def live(t, k):
     t0, src, o = P["shots"][k]; ct = camera(t) if src is None else src + t - t0
-    name = next(n for n, (c, a) in CL.items() if a - 1e-6 <= ct < a + c.n / FPS); c, a = CL[name]; f = c.at(round((ct - a) * FPS)); h, w = f.shape[:2]
+    name = next(n for n, (c, a) in CL.items() if a - 1e-3 <= ct < a + c.n / FPS - 1e-3); c, a = CL[name]; f = c.at(round((ct - a) * FPS)); h, w = f.shape[:2]
     z = val(o.get("zoom", 1), ct); cx, cy = val(o.get("cx", .5), ct), val(o.get("cy", .5), ct)
     if "track" in o:
         r = TR.setdefault(o["track"], np.load(o["track"])); g = np.exp(-.5 * ((r[:, 0] - ct) / o.get("smooth", .3)) ** 2); g /= g.sum(); m = val(o.get("follow", 1), ct); cx = cx * (1 - m) + (g @ r[:, 1] + o.get("dx", 0)) * m; cy = cy * (1 - m) + (g @ r[:, 2] + o.get("dy", 0)) * m

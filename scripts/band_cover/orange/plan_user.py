@@ -21,13 +21,15 @@ words = [{"at": 0, "to": round(o(14.88), 2), "style": "title", "text": ["SPYAIR"
          L(212.45, 214.8, "立ち止まらないで", "也別停下腳步"), L(214.85, 217.45, "振り返らないで", "別回頭"), L(217.72, 221.8, "君は進んで行けばいいんだよ", "你只要繼續向前走就好了"),
          L(221.86, 225.7, "きっと", "一定……"), L(231.62, 236.05, "きっと", "一定……"),
          {"at": round(o(1000.3), 2), "to": round(o(1002.75), 2), "style": "band", "text": ["老闆，對不起！"], "y": .385, "x": .5}]
-C = lambda n, a, b, base, fx=.5, zo=1: [f"{S}/e/w/{n}.mp4", round(a - base, 3), round(b - a, 3), fx, zo]   # stretch a-b of the trailer recording
-A = lambda at, *segs, **k: {"at": at, "to": round(at + sum(s[2] for s in segs), 3), "box": [40, 720], "segs": segs, **k}
-anime = [A(14.5, C("sky", 3.2, 5.87, 2.5, .62), C("hinata", 14.93, 16.0, 14.8, .55), fin=.5),                      # like a slightly bitter orange: the day the two met
-         A(23.8, C("set", 58.23, 59.17, 57.6, .5)), A(26.2, C("set", 59.23, 60.13, 57.6, .5), C("low", 61.9, 62.6, 61.8, .5)),    # one more second: the ball in the air, the next step
-         A(29.5, C("hands", 47.9, 48.54, 47.6, .5), C("fists", 44.33, 44.87, 44, .5)),                                        # going on while holding on to it
-         A(45.73, C("spike", 42.3, 43.74, 42.2, .5), box=[0, 860], op=.85, fin=.04, feather=[1, 300]),                          # the second ball is hit
-         A(50.9, C("crow", 8.8, 10.5, 8.7, .5)), A(54.8, C("step", 32.13, 33.2, 32, .5)),
-         A(57.15, C("back", 62.66, 64.27, 62.5, .5)), A(60.9, C("team", 50.83, 51.6, 50.7, .5), C("cheer", 55.26, 56.5, 55.1, .5)), A(65.0, C("rally", 69.63, 71.27, 69.5, .5), C("rally", 71.33, 71.9, 69.5, .6))]
+C = lambda n, a, b, fx=.5, zo=1: [f"{S}/e/w/{n}.mp4", a / 30, (b - a) / 30, fx, zo]   # frames a to b (not included) of a stretch of the trailer recording, bottom subtitles cut off
+A = lambda at, *segs, **k: {"at": at, "to": round(at + sum(s[2] for s in segs), 4), "box": [40, 720], "segs": segs, **k}
+anime = [A(14.5, C("sky", 21, 101, .62), C("hinata", 4, 36, .55), fin=.5),                 # like a slightly bitter orange: the day the two met
+         A(23.8, C("set", 18, 46)), A(26.2, C("set", 47, 75), C("low", 3, 23)),            # one more second: the ball in the air, the next step
+         A(29.5, C("hands", 9, 27), C("fists", 10, 25)),                                   # going on while holding on to it
+         A(45.7333, C("spike", 3, 45), box=[0, 860], op=.85, fin=.04, feather=[1, 300]),   # the second ball is hit
+         A(50.9, C("crow", 3, 54)), A(54.8, C("step", 4, 36)),                             # suddenly missed / do not stop
+         A(57.1667, C("back", 5, 52)),                                                     # do not look back
+         A(60.9, C("team", 4, 26), C("cheer", 5, 41)),                                     # just keep going: everybody cheers
+         A(65.0, C("rally", 4, 52), C("rally", 56, 71, .6))]
 json.dump({"wav": S + "/b/b48.wav", "clips": clips, "sound": snd, "wavs": {"2": [S + "/c/a.wav", 1000]}, "joins": [.12, .06], "tails": {"0": [0, 1.13, 1], "1": [.35, .03, 1]}, "anime": anime, "shots": shots, "shake": {"at": 3.0, "to": 6.2, "jolt": 20, "tremble": 6, "turn": .28, "zoom": .055}, "words": words, "crf": 15, "preset": "medium", "fade_out": .08}, open(OUT, "w"), ensure_ascii=False, indent=1)
 print("total %.2f s, joins %s" % (T[-1], [round(x, 2) for x in T]), [(round(s[0], 2), s[1]) for s in shots]); print([(w["at"], w["to"], w["text"][0]) for w in words])
