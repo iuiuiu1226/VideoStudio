@@ -20,5 +20,5 @@ words = [{"at": 0, "to": round(o(14.88), 2), "style": "title", "text": ["SPYAIR"
          L(202.78, 206.85, "限られた時間が", "那些有限的時光"), L(206.85, 208.15, "いつか", "總有一天"), L(208.22, 212.4, "ふいに　恋しくなっても", "即使忽然令人懷念"),
          L(212.45, 214.8, "立ち止まらないで", "也別停下腳步"), L(214.85, 217.45, "振り返らないで", "別回頭"), L(217.72, 221.8, "君は進んで行けばいいんだよ", "你只要繼續向前走就好了"),
          L(221.86, 225.7, "きっと", "一定……"), L(231.62, 236.05, "きっと", "一定……")]
-json.dump({"wav": S + "/b/b48.wav", "clips": clips, "sound": snd, "joins": [.12], "tails": {"0": [0, 1.13, 1]}, "shots": shots, "words": words, "crf": 15, "preset": "medium", "fade_out": .08}, open(OUT, "w"), ensure_ascii=False, indent=1)
+json.dump({"wav": S + "/b/b48.wav", "clips": clips, "sound": snd, "joins": [.12], "tails": {"0": [0, 1.13, 1]}, "shots": shots, "shake": {"at": 3.0, "to": 6.2, "jolt": 20, "tremble": 6, "turn": .28, "zoom": .055}, "words": words, "crf": 15, "preset": "medium", "fade_out": .08}, open(OUT, "w"), ensure_ascii=False, indent=1)
 print("total %.2f s, joins %s" % (T[-1], [round(x, 2) for x in T]), [(round(s[0], 2), s[1]) for s in shots]); print([(w["at"], w["to"], w["text"][0]) for w in words])
