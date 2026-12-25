@@ -4,11 +4,12 @@ usage: render.py cut.json OUT.mp4 [--range a,b | --stills t1,t2,...]      sound:
 cut.json: clips  {name: [file, camera time of its first frame]}           30 fps working clips of the camera original
           sound  [[from, to, gain dB], ...]                               camera seconds, joined with crossfades of "joins" seconds (default "crossfade", .03)
           shots  [[out time, camera time, {options}], ...]                camera time null = stay in step with the sound
+          words  [{at, to, style, text, x, y}, ...]                 out times, see words.py (set ROUND_FONT to the font file)
           options: zoom, cx, cy (number, or [[camera time, value], ...] for a move), track (npy of [t, x, y] the crop follows), bw
 """
 import cv2, json, numpy as np, subprocess, sys
 
-P = json.load(open(sys.argv[1], encoding="utf-8")); OUT = sys.argv[2]; MODE = sys.argv[3] if len(sys.argv) > 3 else ""; FPS = 30; W, H = 1080, 1920; SR = 48000; XF = P.get("crossfade", .03)
+sys.path.insert(0, __file__.rsplit("/", 1)[0]); P = json.load(open(sys.argv[1], encoding="utf-8")); OUT = sys.argv[2]; MODE = sys.argv[3] if len(sys.argv) > 3 else ""; FPS = 30; W, H = 1080, 1920; SR = 48000; XF = P.get("crossfade", .03)
 START = np.cumsum([0] + [b - a for a, b, _ in P["sound"]]); END = float(START[-1])
 
 
@@ -59,6 +60,7 @@ def picture(t):
         f = cv2.GaussianBlur(f, (0, 0), .32 / s)
     im = cv2.warpAffine(f, np.float32([[s, 0, -x * s], [0, s, -y * s]]), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
     if o.get("bw"): g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY); im = cv2.merge([g, g, g])
+    if P.get("words"): import words; im = words.draw(np.ascontiguousarray(im), P["words"], t)
     return im
 
 
