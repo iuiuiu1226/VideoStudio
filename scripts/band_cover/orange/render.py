@@ -70,7 +70,7 @@ def picture(t):
     if s < .7:
         f = cv2.GaussianBlur(f, (0, 0), .32 / s)
     M = np.float64([[s, 0, -x * s], [0, s, -y * s], [0, 0, 1]]); q = P.get("shake"); warp = lambda m: cv2.warpAffine(f, m, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    im = np.mean([warp(shake(t + e) @ M).astype(np.float32) for e in (-.008, 0, .008)], 0).round().astype(np.uint8) if q and q["at"] - .03 < t < q["to"] else warp(M[:2])
+    im = np.mean([warp(shake(t + e) @ M).astype(np.float32) for e in np.linspace(-.008, .008, 9)], 0).round().astype(np.uint8) if q and q["at"] - .03 < t < q["to"] else warp(M[:2])
     if o.get("bw"): g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY); im = cv2.merge([g, g, g])
     if P.get("words"): import words; im = words.draw(np.ascontiguousarray(im), P["words"], t)
     return im
