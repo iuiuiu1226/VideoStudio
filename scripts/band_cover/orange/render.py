@@ -6,6 +6,7 @@ cut.json: clips  {name: [file, camera time of its first frame]}           30 fps
           tails  {"0": [lead, tail]}                               part 0 starts fading lead s before its cut and runs on tail s; a third number makes the fade (1 - x) to that power
           shots  [[out time, camera time, {options}], ...]                camera time null = stay in step with the sound
           words  [{at, to, style, text, x, y}, ...]                 out times, see words.py (set ROUND_FONT to the font file)
+          shake  {at, to, jolt, tremble, turn, zoom}                    out times: a knock (px) that dies away, then a nervous tremble (px, degrees) under a slight zoom that hides the edges
           options: zoom, cx, cy (number, or [[camera time, value], ...] for a move), track (npy of [t, x, y] the crop follows), bw
 """
 import cv2, json, numpy as np, subprocess, sys
@@ -52,6 +53,13 @@ def val(v, t):
     T, V = zip(*v); i = int(np.clip(np.searchsorted(T, t) - 1, 0, len(T) - 2)); u = np.clip((t - T[i]) / (T[i + 1] - T[i]), 0, 1); return V[i] + (V[i + 1] - V[i]) * u * u * (3 - 2 * u)
 
 
+def shake(t):
+    """Extra movement of the picture at out time t, as a matrix in picture pixels."""
+    q = P["shake"]; u = t - q["at"]; ease = lambda v: float(np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1))); on = ease(u / .07 + .4) * ease((q["to"] - t) / 1.2) if u > -.028 else 0
+    n = lambda a, b, c: .6 * np.sin(2 * np.pi * a * t + c) + .4 * np.sin(2 * np.pi * b * t + 2.1 * c); d = np.exp(-max(u, 0) / .2); s = np.sin(2 * np.pi * 7.5 * u); T = q["tremble"]
+    x = on * (q["jolt"] * .55 * d * s + T * n(6.1, 9.3, .4)); y = on * (-q["jolt"] * d * np.cos(2 * np.pi * 7.5 * u) + T * n(7.3, 10.7, 1.7)); return cv2.getRotationMatrix2D((W / 2, H / 2), on * q["turn"] * (1.6 * d * s + n(5.2, 8.1, 2.9)), 1 + q["zoom"] * on) + np.float32([[0, 0, x], [0, 0, y]])
+
+
 def picture(t):
     k = [i for i, s in enumerate(P["shots"]) if s[0] <= t + 1e-6][-1]; t0, src, o = P["shots"][k]; ct = camera(t) if src is None else src + t - t0
     name = next(n for n, (c, a) in CL.items() if a - 1e-6 <= ct < a + c.n / FPS); c, a = CL[name]; f = c.at(round((ct - a) * FPS)); h, w = f.shape[:2]
@@ -61,7 +69,8 @@ def picture(t):
     cw, ch = w / z, h / z; x = np.clip(cx * w - cw / 2, 0, w - cw); y = np.clip(cy * h - ch / 2, 0, h - ch); s = W / cw
     if s < .7:
         f = cv2.GaussianBlur(f, (0, 0), .32 / s)
-    im = cv2.warpAffine(f, np.float32([[s, 0, -x * s], [0, s, -y * s]]), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    M = np.float64([[s, 0, -x * s], [0, s, -y * s], [0, 0, 1]]); q = P.get("shake"); warp = lambda m: cv2.warpAffine(f, m, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    im = np.mean([warp(shake(t + e) @ M).astype(np.float32) for e in (-.008, 0, .008)], 0).round().astype(np.uint8) if q and q["at"] - .03 < t < q["to"] else warp(M[:2])
     if o.get("bw"): g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY); im = cv2.merge([g, g, g])
     if P.get("words"): import words; im = words.draw(np.ascontiguousarray(im), P["words"], t)
     return im
