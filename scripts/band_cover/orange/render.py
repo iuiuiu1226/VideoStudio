@@ -1,0 +1,72 @@
+"""Cut a live clip to a short reel: bar-exact sound joins, picture cuts of their own, slow crops that follow the stage.
+
+usage: render.py cut.json OUT.mp4 [--range a,b | --stills t1,t2,...]      sound: render.py cut.json OUT.wav --sound
+cut.json: clips  {name: [file, camera time of its first frame]}           30 fps working clips of the camera original
+          sound  [[from, to, gain dB], ...]                               camera seconds, joined with crossfades of "joins" seconds (default "crossfade", .03)
+          shots  [[out time, camera time, {options}], ...]                camera time null = stay in step with the sound
+          options: zoom, cx, cy (number, or [[camera time, value], ...] for a move), track (npy of [t, x, y] the crop follows), bw
+"""
+import cv2, json, numpy as np, subprocess, sys
+
+P = json.load(open(sys.argv[1], encoding="utf-8")); OUT = sys.argv[2]; MODE = sys.argv[3] if len(sys.argv) > 3 else ""; FPS = 30; W, H = 1080, 1920; SR = 48000; XF = P.get("crossfade", .03)
+START = np.cumsum([0] + [b - a for a, b, _ in P["sound"]]); END = float(START[-1])
+
+
+def camera(t):
+    """Camera time that is heard at output time t."""
+    i = min(int(np.searchsorted(START, t + 1e-6, "right")) - 1, len(P["sound"]) - 1); return P["sound"][i][0] + t - START[i]
+
+
+def sound():
+    out = np.zeros((round(END * SR), 2)); J = P.get("joins") or [XF] * (len(P["sound"]) - 1); N = [round(j * SR / 2) for j in J]; ramp = lambda n: np.sin(np.linspace(0, np.pi / 2, 2 * n))
+    for i, (a, b, g) in enumerate(P["sound"]):
+        p, q = N[i - 1] if i else 0, N[i] if i < len(N) else 0; A, B = round(a * SR) - p, round(b * SR) + q
+        x = np.frombuffer(subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", P["wav"], "-af", f"atrim=start_sample={A}:end_sample={B}", "-ac", "2", "-f", "f64le", "-"], capture_output=True, check=True).stdout).reshape(-1, 2) * 10 ** (g / 20)
+        w = np.ones(len(x)); s = round(START[i] * SR) - (round(a * SR) - A)
+        if i: w[:2 * p] = ramp(p)
+        else: w[:round(.02 * SR)] = np.linspace(0, 1, round(.02 * SR))
+        if q: w[-2 * q:] = ramp(q)[::-1]
+        x = x * w[:, None]; k = max(0, -s); e = min(len(out), s + len(x)); out[s + k:e] += x[k:e - s]
+    m = round(P.get("fade_out", .05) * SR); out[-m:] *= np.linspace(1, 0, m)[:, None]; print("sound %.3f s, peak %.3f, joins at %s" % (END, np.abs(out).max(), START[1:-1].round(3).tolist()))
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "f64le", "-ar", str(SR), "-ac", "2", "-i", "-", "-c:a", "pcm_s16le", OUT], input=np.clip(out, -1, 1).tobytes(), check=True)
+
+
+class Clip:
+    def __init__(s, path): s.c = cv2.VideoCapture(path); s.n = int(s.c.get(7)); s.i = -1; s.f = None
+    def at(s, k):
+        k = min(max(k, 0), s.n - 1)
+        if k < s.i or k > s.i + 40: s.c.set(1, k); s.i = k - 1
+        while s.i < k: s.f = s.c.read()[1]; s.i += 1
+        return s.f
+
+
+CL = {k: (Clip(v[0]), v[1]) for k, v in P["clips"].items()} if MODE != "--sound" else {}; TR = {}
+
+
+def val(v, t):
+    if not isinstance(v, list): return v
+    T, V = zip(*v); i = int(np.clip(np.searchsorted(T, t) - 1, 0, len(T) - 2)); u = np.clip((t - T[i]) / (T[i + 1] - T[i]), 0, 1); return V[i] + (V[i + 1] - V[i]) * u * u * (3 - 2 * u)
+
+
+def picture(t):
+    k = [i for i, s in enumerate(P["shots"]) if s[0] <= t + 1e-6][-1]; t0, src, o = P["shots"][k]; ct = camera(t) if src is None else src + t - t0
+    name = next(n for n, (c, a) in CL.items() if a - 1e-6 <= ct < a + c.n / FPS); c, a = CL[name]; f = c.at(round((ct - a) * FPS)); h, w = f.shape[:2]
+    z = val(o.get("zoom", 1), ct); cx, cy = val(o.get("cx", .5), ct), val(o.get("cy", .5), ct)
+    if "track" in o:
+        r = TR.setdefault(o["track"], np.load(o["track"])); g = np.exp(-.5 * ((r[:, 0] - ct) / o.get("smooth", .3)) ** 2); g /= g.sum(); m = val(o.get("follow", 1), ct); cx = cx * (1 - m) + (g @ r[:, 1] + o.get("dx", 0)) * m; cy = cy * (1 - m) + (g @ r[:, 2] + o.get("dy", 0)) * m
+    cw, ch = w / z, h / z; x = np.clip(cx * w - cw / 2, 0, w - cw); y = np.clip(cy * h - ch / 2, 0, h - ch); s = W / cw
+    if s < .7:
+        f = cv2.GaussianBlur(f, (0, 0), .32 / s)
+    im = cv2.warpAffine(f, np.float32([[s, 0, -x * s], [0, s, -y * s]]), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    if o.get("bw"): g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY); im = cv2.merge([g, g, g])
+    return im
+
+
+if __name__ == "__main__":
+    if MODE == "--sound": sound(); sys.exit()
+    if MODE == "--stills":
+        for t in map(float, sys.argv[4].split(",")): cv2.imwrite(f"{OUT}_{t:06.2f}.png", picture(t))
+        sys.exit()
+    a, b = map(float, sys.argv[4].split(",")) if MODE == "--range" else (0, END); e = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1", "-c:v", "libx264", "-preset", P.get("preset", "medium"), "-crf", str(P.get("crf", 17)), "-threads", "2", "-g", "60", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", OUT], stdin=subprocess.PIPE)
+    for n in range(round(a * FPS), round(b * FPS)): e.stdin.write(picture(n / FPS).tobytes())
+    e.stdin.close(); sys.exit(e.wait())
