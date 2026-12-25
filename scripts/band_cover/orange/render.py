@@ -3,7 +3,7 @@
 usage: render.py cut.json OUT.mp4 [--range a,b | --stills t1,t2,...]      sound: render.py cut.json OUT.wav --sound
 cut.json: clips  {name: [file, camera time of its first frame]}           30 fps working clips of the camera original
           sound  [[from, to, gain dB], ...]                               camera seconds, joined with crossfades of "joins" seconds (default "crossfade", .03)
-          tails  {"0": [lead, tail]}                               part 0 starts fading lead s before its cut and runs on tail s
+          tails  {"0": [lead, tail]}                               part 0 starts fading lead s before its cut and runs on tail s; a third number makes the fade (1 - x) to that power
           shots  [[out time, camera time, {options}], ...]                camera time null = stay in step with the sound
           words  [{at, to, style, text, x, y}, ...]                 out times, see words.py (set ROUND_FONT to the font file)
           options: zoom, cx, cy (number, or [[camera time, value], ...] for a move), track (npy of [t, x, y] the crop follows), bw
@@ -28,7 +28,7 @@ def sound():
         w = np.ones(len(x)); s = round(START[i] * SR) - (round(a * SR) - A)
         if i: w[:2 * p] = ramp(p)
         else: w[:round(.02 * SR)] = np.linspace(0, 1, round(.02 * SR))
-        if tail: m = round(sum(tail) * SR); w[-m:] *= np.sqrt(np.clip(1 - np.linspace(0, 1, m) ** 2, 0, 1))
+        if tail: m = round((tail[0] + tail[1]) * SR); k = np.linspace(0, 1, m); w[-m:] *= (1 - k) ** tail[2] if len(tail) > 2 else np.sqrt(np.clip(1 - k ** 2, 0, 1))
         elif q: w[-2 * q:] = ramp(q)[::-1]
         x = x * w[:, None]; k = max(0, -s); e = min(len(out), s + len(x)); out[s + k:e] += x[k:e - s]
     m = round(P.get("fade_out", .05) * SR); out[-m:] *= np.linspace(1, 0, m)[:, None]; print("sound %.3f s, peak %.3f, joins at %s" % (END, np.abs(out).max(), START[1:-1].round(3).tolist()))
