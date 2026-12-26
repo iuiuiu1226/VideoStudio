@@ -37,11 +37,11 @@ anime = [A(14.5, C(94, 134, .62), C(403, 447, .55), C(447, 481, .6), fin=.5),   
          A(60.9, C(1655, 1674), C(1600, 1618, .6), C(1674, 1694)),                                     # just keep going: everybody cheers
          A(65.0, C(1547, 1580), C(2156, 2166, .5, [1, 1.08], .5, 28), **WIDE)]                         # he smiles, and they grin at each other
 P = {"wav": S + "/b/b48.wav", "clips": clips, "sound": snd, "wavs": {"2": [S + "/e/title.wav", 2000], "4": [S + "/c/a.wav", 1000]}, "joins": [.12, .02, .06, .06], "tails": {"0": [0, 1.13, 1], "1": [0, .5, 1], "3": [.3, .03, 1]}, "anime": anime, "shots": shots, "shake": {"at": 3.0, "to": 6.2, "jolt": 20, "tremble": 6, "turn": .28, "zoom": .055}, "words": words, "crf": 15, "preset": "medium", "fade_out": .08}
-# before the band's opening: Hinata asks for the match that has no second try (cold_open.py); C0 seconds, everything else moves back by that much
-C0 = 3.0; T = [0] + [x + C0 for x in T]; bump = lambda q: {str(int(k) + 1): v for k, v in q.items()}
+# before the band's opening: Hinata wants the match that has no second try, Kenma smiles (cold_open.py); C0 seconds, everything else moves back by that much
+C0 = 4.0; T = [0] + [x + C0 for x in T]; bump = lambda q: {str(int(k) + 1): v for k, v in q.items()}
 for s in P["shots"]: s[0] += C0
 for q in P["words"] + P["anime"] + [P["shake"]]: q["at"], q["to"] = round(q["at"] + C0, 4), round(q["to"] + C0, 4)
 P["words"][0]["cut"] = 1   # the title stands there from the first picture of the band
-P["words"].insert(0, {"at": .1, "to": C0, "style": "film", "text": ["來打不能重來的比賽吧 研磨"], "y": .69, "cut": 1}); P["shots"].insert(0, [0, None, {}]); P["sound"].insert(0, [3000, 3000 + C0, 0])
-P["wavs"], P["tails"], P["joins"] = {"0": [S + "/e/cold.wav", 3000], **bump(P["wavs"])}, bump(P["tails"]), [.01] + P["joins"]; json.dump(P, open(OUT, "w"), ensure_ascii=False, indent=1)
+P["words"].insert(0, {"at": .4, "to": C0, "style": "film", "text": ["來打不能重來的比賽吧 研磨"], "y": .715, "cut": 1}); P["shots"].insert(0, [0, None, {}]); P["sound"].insert(0, [3000, 3000 + C0, -3])
+P["wavs"], P["tails"], P["joins"] = {"0": [S + "/e/cold.wav", 3000], **bump(P["wavs"])}, bump(P["tails"]), [.06] + P["joins"]; json.dump(P, open(OUT, "w"), ensure_ascii=False, indent=1)
 print("total %.2f s, joins %s" % (T[-1], [round(x, 2) for x in T]), [(round(s[0], 2), s[1]) for s in shots]); print([(w["at"], w["to"], w["text"][0]) for w in words])
