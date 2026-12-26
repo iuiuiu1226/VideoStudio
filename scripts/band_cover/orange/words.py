@@ -1,4 +1,4 @@
-"""Lyrics, spoken lines and the title as picture layers. Text items: {"at": s, "to": s, "style": name, "text": [..lines..], "x": 0-1, "y": 0-1}"""
+"""Lyrics, spoken lines and the title as picture layers. Text items: {"at": s, "to": s, "style": name, "text": [..lines..], "x": 0-1, "y": 0-1}; "cut": the title is there from its first picture, a film line until its last"""
 import cv2, os, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
@@ -9,6 +9,7 @@ ORANGE, WHITE, PINK, BLUE, INK = ((255, 214, 92), (255, 122, 24)), ((255, 255, 2
 STYLE = {"lyric": [(ROUND, 0, 74, ORANGE, 7, 1.6, 0), (ROUND, 0, 42, WHITE, 5, .6, 0)],
          "crowd": [(BLACK, 3, 86, WHITE, 9, 0, .12), (BLACK, 3, 44, WHITE, 6, 0, .12)], "band": [(BLACK, 3, 118, BLUE, 11, 0, .12), (BLACK, 3, 44, WHITE, 6, 0, .12)], "singer": [(BLACK, 3, 124, PINK, 11, 0, .12)],
          "band_long": [(BLACK, 3, 78, BLUE, 9, 0, .12), (BLACK, 3, 44, WHITE, 6, 0, .12)],
+         "film": [(ROUND, 0, 68, WHITE, 7, 1.4, 0)],
          "note": [(BLACK, 3, 74, WHITE, 8, 0, .12), (BLACK, 3, 108, PINK, 10, 0, .12)],
          "title": [(ROUND, 0, 60, WHITE, 6, 1.1, 0), (ROUND, 0, 152, ORANGE, 12, 3.4, 0), (ROUND, 0, 60, WHITE, 6, 1.1, 0)]}
 
@@ -38,7 +39,7 @@ CACHE = {}
 def draw(im, items, t):
     for k, i in enumerate(items):
         if not i["at"] <= t < i["to"]: continue
-        L = CACHE.setdefault(k, block(i["style"], i["text"])); u, v = t - i["at"], i["to"] - t; pop = i["style"] in ("crowd", "singer", "band", "band_long", "note"); a = 1 if pop and i["at"] else min(1, (u + 1 / 30) / .16) if i["at"] else 1; a = min(a, v / (.1 if pop else .22)); s = 1 + .22 * np.exp(-u / .045) if pop else 1; dy = 0 if pop or not i["at"] else 14 * np.exp(-u / .07)
+        L = CACHE.setdefault(k, block(i["style"], i["text"])); u, v = t - i["at"], 9 if i.get("cut") and i["style"] == "film" else i["to"] - t; on = i["at"] and not (i.get("cut") and i["style"] == "title"); pop = i["style"] in ("crowd", "singer", "band", "band_long", "note"); a = min(1, (u + 1 / 30) / .16) if on and not pop else 1; a = min(a, v / (.1 if pop else .22)); s = 1 + .22 * np.exp(-u / .045) if pop else 1; dy = 0 if pop or not on else 14 * np.exp(-u / .07)
         h, w = L.shape[:2]; M = np.float32([[s, 0, i.get("x", .5) * W - s * w / 2], [0, s, i["y"] * H - s * h / 2 + dy]]); y0, y1 = max(0, int(M[1, 2]) - 2), min(H, int(M[1, 2] + s * h) + 3); M[1, 2] -= y0
         z = cv2.warpAffine(L, M, (W, y1 - y0), flags=cv2.INTER_LINEAR) * max(0, a); r = im[y0:y1].astype(np.float32); im[y0:y1] = np.clip(r * (1 - z[..., 3:]) + z[..., :3], 0, 255).astype(np.uint8)
     return im

@@ -2,7 +2,7 @@
 usage: plan_user.py WORK_FOLDER OUT.json   (b/b48.wav: sound of the remastered video, w2/: its working clips, a/tr1.npy: track of the sign)
 The two parts and the straight fade of the first one were measured from the vocalist's own export; picture and sound come from the file in the cloud folder."""
 import json, sys
-S, OUT = sys.argv[1:3]; clips = {k: [f"{S}/w2/{k}.mp4", v] for k, v in {"F": 14, "D1": 11, "D2": 18.5, "E1": 169, "E2": 182, "G": 194, "H1": 204, "H2": 215, "H3": 226, "H4": 237, "END": 1000, "TITLE": 2000}.items()}   # END: the band kneeling under the sign, its own clip; TITLE: the film's title animation (title_card.py)
+S, OUT = sys.argv[1:3]; clips = {k: [f"{S}/w2/{k}.mp4", v] for k, v in {"F": 14, "D1": 11, "D2": 18.5, "E1": 169, "E2": 182, "G": 194, "H1": 204, "H2": 215, "H3": 226, "H4": 237, "END": 1000, "TITLE": 2000, "COLD": 3000}.items()}   # END: the band kneeling under the sign, its own clip; TITLE: the film's title animation (title_card.py)
 snd = [[11.8453, 23.712, 0], [169.6072, 239.5072, 0], [2000, 2004.1333, -3], [240.6667, 244.0667, 6], [1000, 1005.1, 1.5]]; T = [0]   # ... the last chord | the film's title with its call | "we have courage" and the laughing audience | on their knees
 for a, b, _ in snd: T.append(T[-1] + b - a)
 o = lambda c: next(T[i] + c - a for i, (a, b, _) in enumerate(snd) if a - .3 <= c <= b); f = lambda t: round(t * 30) / 30
@@ -36,5 +36,12 @@ anime = [A(14.5, C(94, 134, .62), C(403, 447, .55), C(447, 481, .6), fin=.5),   
          A(57.1667, C(1877, 1904, .5, 1.06, 0), C(1904, 1927, .5, 1.06, 0)),                           # do not look back
          A(60.9, C(1655, 1674), C(1600, 1618, .6), C(1674, 1694)),                                     # just keep going: everybody cheers
          A(65.0, C(1547, 1580), C(2156, 2166, .5, [1, 1.08], .5, 28), **WIDE)]                         # he smiles, and they grin at each other
-json.dump({"wav": S + "/b/b48.wav", "clips": clips, "sound": snd, "wavs": {"2": [S + "/e/title.wav", 2000], "4": [S + "/c/a.wav", 1000]}, "joins": [.12, .02, .06, .06], "tails": {"0": [0, 1.13, 1], "1": [0, .5, 1], "3": [.3, .03, 1]}, "anime": anime, "shots": shots, "shake": {"at": 3.0, "to": 6.2, "jolt": 20, "tremble": 6, "turn": .28, "zoom": .055}, "words": words, "crf": 15, "preset": "medium", "fade_out": .08}, open(OUT, "w"), ensure_ascii=False, indent=1)
+P = {"wav": S + "/b/b48.wav", "clips": clips, "sound": snd, "wavs": {"2": [S + "/e/title.wav", 2000], "4": [S + "/c/a.wav", 1000]}, "joins": [.12, .02, .06, .06], "tails": {"0": [0, 1.13, 1], "1": [0, .5, 1], "3": [.3, .03, 1]}, "anime": anime, "shots": shots, "shake": {"at": 3.0, "to": 6.2, "jolt": 20, "tremble": 6, "turn": .28, "zoom": .055}, "words": words, "crf": 15, "preset": "medium", "fade_out": .08}
+# before the band's opening: Hinata asks for the match that has no second try (cold_open.py); C0 seconds, everything else moves back by that much
+C0 = 3.0; T = [0] + [x + C0 for x in T]; bump = lambda q: {str(int(k) + 1): v for k, v in q.items()}
+for s in P["shots"]: s[0] += C0
+for q in P["words"] + P["anime"] + [P["shake"]]: q["at"], q["to"] = round(q["at"] + C0, 4), round(q["to"] + C0, 4)
+P["words"][0]["cut"] = 1   # the title stands there from the first picture of the band
+P["words"].insert(0, {"at": .1, "to": C0, "style": "film", "text": ["來打不能重來的比賽吧 研磨"], "y": .69, "cut": 1}); P["shots"].insert(0, [0, None, {}]); P["sound"].insert(0, [3000, 3000 + C0, 0])
+P["wavs"], P["tails"], P["joins"] = {"0": [S + "/e/cold.wav", 3000], **bump(P["wavs"])}, bump(P["tails"]), [.01] + P["joins"]; json.dump(P, open(OUT, "w"), ensure_ascii=False, indent=1)
 print("total %.2f s, joins %s" % (T[-1], [round(x, 2) for x in T]), [(round(s[0], 2), s[1]) for s in shots]); print([(w["at"], w["to"], w["text"][0]) for w in words])
