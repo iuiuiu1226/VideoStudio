@@ -3,7 +3,7 @@
 import cv2,json,numpy as np
 d=json.load(open("user.json")); C={}
 for p in d["anime"]:
-    for f,st,du,fx,zo in p["segs"]:
+    for f,st,du,*_ in p["segs"]:
         if f not in C:
             c=cv2.VideoCapture(f); F=[]
             while 1:

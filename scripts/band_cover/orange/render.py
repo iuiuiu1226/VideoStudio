@@ -7,7 +7,7 @@ cut.json: clips  {name: [file, camera time of its first frame]}           30 fps
           shots  [[out time, camera time, {options}], ...]                camera time null = stay in step with the sound
           words  [{at, to, style, text, x, y}, ...]                 out times, see words.py (set ROUND_FONT to the font file)
           shake  {at, to, jolt, tremble, turn, zoom}                    out times: a knock (px) that dies away, then a nervous tremble (px, degrees) under a slight zoom that hides the edges
-          anime  [{at, to, box: [top, height], feather: [top, bottom], op, fin, fout, segs: [[file, start, length, fx, zoom], ...]}, ...]    out times: drawn clips double-exposed over the ceiling
+          anime  [{at, to, box: [top, height], feather: [top, bottom], op, fin, fout, segs: [[file, start, length, fx, zoom, fy, frames to play before holding], ...]}, ...]    out times: drawn clips double-exposed over the ceiling
           wavs   {"2": [file, time of its start]}                       a sound part that comes from another recording
           options: dissolve (s, the shot before fades under this one), zoom, cx, cy (number, or [[camera time, value], ...] for a move), track (npy of [t, x, y] the crop follows), bw
 """
@@ -69,7 +69,7 @@ def anime(im, p, t):
     if not p["at"] <= t < p["to"]: return
     (y, h), (a, b), u, k, n = p["box"], p.get("feather", [110, 230]), t - p["at"], 0, p["segs"]
     while k < len(n) - 1 and u >= n[k][2] - 1e-6: u -= n[k][2]; k += 1
-    f, st, du, fx, zo = n[k]; c = CL.setdefault("anime " + f, (Clip(f), 1e9))[0]; f = c.at(round((st + min(u, du - 1 / FPS)) * FPS)); fh, fw = f.shape[:2]; z = max(W / fw, h / fh) * zo; x = np.clip(fx * fw - W / z / 2, 0, fw - W / z); y0 = (fh - h / z) / 2
+    f, st, du, fx, zo, fy, pl = (n[k] + [.5, None])[:7]; zo = zo[0] + (zo[1] - zo[0]) * u / du if isinstance(zo, list) else zo; c = CL.setdefault("anime " + f, (Clip(f), 1e9))[0]; f = c.at(round((st + min(u, (pl / FPS if pl else du) - 1 / FPS)) * FPS)); fh, fw = f.shape[:2]; z = max(W / fw, h / fh) * zo; x = np.clip(fx * fw - W / z / 2, 0, fw - W / z); y0 = np.clip(fy * fh - h / z / 2, 0, fh - h / z)
     f = cv2.warpAffine(f, np.float32([[z, 0, -x * z], [0, z, -y0 * z]]), (W, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32); r = np.arange(h); m = np.array([ease(v / max(a, 1)) * ease((h - 1 - v) / max(b, 1)) for v in r], np.float32)[:, None, None]
     m *= p.get("op", .72) * ease((t - p["at"] + 1 / FPS) / p.get("fin", .2)) * ease((p["to"] - t) / p.get("fout", .3)); q = im[y:y + h]; q[:] = np.clip(q * (1 - m) + f * m + .5, 0, 255).astype(np.uint8)
 
