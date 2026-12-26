@@ -1,8 +1,8 @@
 """The vocalist's own cut: opening with the first ball, then from just before the soft line to the end; the opening's music fades out over the start of part two.
-usage: plan_user.py WORK_FOLDER OUT.json   (b/b48.wav: sound of the remastered video, w2/: its working clips, a/tr1.npy: track of the sign)
+usage: plan_user.py WORK_FOLDER OUT.json [4k]   (4k: clips of w4/, for SCALE=2; b/b48.wav: sound of the remastered video, w2/: its working clips, a/tr1.npy: track of the sign)
 The two parts and the straight fade of the first one were measured from the vocalist's own export; picture and sound come from the file in the cloud folder."""
 import json, sys
-S, OUT = sys.argv[1:3]; clips = {k: [f"{S}/w2/{k}.mp4", v] for k, v in {"F": 14, "D1": 11, "D2": 18.5, "E1": 169, "E2": 182, "G": 194, "H1": 204, "H2": 215, "H3": 226, "H4": 237, "END": 1000, "TITLE": 2000, "COLD": 3000}.items()}   # END: the band kneeling under the sign, its own clip; TITLE: the film's title animation (title_card.py)
+S, OUT = sys.argv[1:3]; BIG = len(sys.argv) > 3; clips = {k: [f"{S}/{'w4' if BIG else 'w2'}/{k}.mp4", v] for k, v in {"F": 14, "D1": 11, "D2": 18.5, "E1": 169, "E2": 182, "G": 194, "H1": 204, "H2": 215, "H3": 226, "H4": 237, "END": 1000, "TITLE": 2000, "COLD": 3000}.items()}   # END: the band kneeling under the sign, its own clip; TITLE: the film's title animation (title_card.py)
 snd = [[11.8453, 23.712, 0], [169.6072, 239.5072, 0], [2000, 2004.1333, -3], [240.6667, 244.0667, 6], [1000, 1005.1, 1.5]]; T = [0]   # ... the last chord | the film's title with its call | "we have courage" and the laughing audience | on their knees
 for a, b, _ in snd: T.append(T[-1] + b - a)
 o = lambda c: next(T[i] + c - a for i, (a, b, _) in enumerate(snd) if a - .3 <= c <= b); f = lambda t: round(t * 30) / 30
@@ -22,7 +22,7 @@ words = [{"at": 0, "to": round(o(14.88), 2), "style": "title", "text": ["SPYAIR"
          L(221.86, 225.7, "きっと", "一定……"), L(231.62, 236.05, "きっと", "一定……"),
          {**V(240.85, 242.2, "我們很有勇氣！"), "y": .7, "x": .5},
          {"at": round(o(1000.3), 2), "to": round(o(1002.75), 2), "style": "band", "text": ["老闆，對不起！"], "y": .385, "x": .5}]
-C = lambda a, b, fx=.5, zo=1, fy=.5, hold=0: [S + "/e/w/all.mp4", a / 30, (b - a + hold) / 30, fx, zo, fy, b - a]   # frames a to b (not included) of the trailer recording, bottom subtitles cut off; hold: frames the last one stays
+C = lambda a, b, fx=.5, zo=1, fy=.5, hold=0: [S + ("/e/w/all4.mp4" if BIG else "/e/w/all.mp4"), a / 30, (b - a + hold) / 30, fx, zo, fy, b - a]   # frames a to b (not included) of the trailer recording, bottom subtitles cut off; hold: frames the last one stays
 A = lambda at, *segs, **k: {"at": at, "to": round(at + sum(s[2] for s in segs), 4), "box": [40, 720], "segs": segs, **k}
 WIDE = {"box": [80, 540], "feather": [70, 130], "op": .8}; BACK = {"box": [50, 640], "feather": [60, 50], "op": .8}
 # the rivals Hinata (orange hair) and Kenma (yellow hair, red shirt): they meet, face each other, fight, smile; their teams in between

@@ -1,5 +1,6 @@
 """Cut a live clip to a short reel: bar-exact sound joins, picture cuts of their own, slow crops that follow the stage.
 
+SCALE=2 in the environment draws 2160x3840 (every length in the plan stays in pixels of 1080x1920).
 usage: render.py cut.json OUT.mp4 [--range a,b | --stills t1,t2,...]      sound: render.py cut.json OUT.wav --sound
 cut.json: clips  {name: [file, camera time of its first frame]}           30 fps working clips of the camera original
           sound  [[from, to, gain dB], ...]                               camera seconds, joined with crossfades of "joins" seconds (default "crossfade", .03)
@@ -11,9 +12,9 @@ cut.json: clips  {name: [file, camera time of its first frame]}           30 fps
           wavs   {"2": [file, time of its start]}                       a sound part that comes from another recording
           options: dissolve (s, the shot before fades under this one), zoom, cx, cy (number, or [[camera time, value], ...] for a move), track (npy of [t, x, y] the crop follows), bw
 """
-import cv2, json, numpy as np, subprocess, sys
+import cv2, json, numpy as np, os, subprocess, sys
 
-sys.path.insert(0, __file__.rsplit("/", 1)[0]); P = json.load(open(sys.argv[1], encoding="utf-8")); OUT = sys.argv[2]; MODE = sys.argv[3] if len(sys.argv) > 3 else ""; FPS = 30; W, H = 1080, 1920; SR = 48000; XF = P.get("crossfade", .03)
+sys.path.insert(0, __file__.rsplit("/", 1)[0]); P = json.load(open(sys.argv[1], encoding="utf-8")); OUT = sys.argv[2]; MODE = sys.argv[3] if len(sys.argv) > 3 else ""; FPS = 30; K = int(os.environ.get("SCALE", 1)); W, H = 1080 * K, 1920 * K; SR = 48000; XF = P.get("crossfade", .03)
 START = np.cumsum([0] + [b - a for a, b, _ in P["sound"]]); END = float(START[-1])
 
 
@@ -58,8 +59,8 @@ def val(v, t):
 def shake(t):
     """Extra movement of the picture at out time t, as a matrix in picture pixels."""
     q = P["shake"]; u = t - q["at"]; ease = lambda v: float(np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1))); on = ease(u / .07 + .4) * ease((q["to"] - t) / 1.2) if u > -.028 else 0
-    n = lambda a, b, c: .6 * np.sin(2 * np.pi * a * t + c) + .4 * np.sin(2 * np.pi * b * t + 2.1 * c); d = np.exp(-max(u, 0) / .2); s = np.sin(2 * np.pi * 7.5 * u); T = q["tremble"]
-    x = on * (q["jolt"] * .55 * d * s + T * n(6.1, 9.3, .4)); y = on * (-q["jolt"] * d * np.cos(2 * np.pi * 7.5 * u) + T * n(7.3, 10.7, 1.7)); return cv2.getRotationMatrix2D((W / 2, H / 2), on * q["turn"] * (1.6 * d * s + n(5.2, 8.1, 2.9)), 1 + q["zoom"] * on) + np.float32([[0, 0, x], [0, 0, y]])
+    v = u + 3; n = lambda a, b, c: .6 * np.sin(2 * np.pi * a * v + c) + .4 * np.sin(2 * np.pi * b * v + 2.1 * c); d = np.exp(-max(u, 0) / .2); s = np.sin(2 * np.pi * 7.5 * u); T = q["tremble"]
+    x = K * on * (q["jolt"] * .55 * d * s + T * n(6.1, 9.3, .4)); y = K * on * (-q["jolt"] * d * np.cos(2 * np.pi * 7.5 * u) + T * n(7.3, 10.7, 1.7)); return cv2.getRotationMatrix2D((W / 2, H / 2), on * q["turn"] * (1.6 * d * s + n(5.2, 8.1, 2.9)), 1 + q["zoom"] * on) + np.float32([[0, 0, x], [0, 0, y]])
 
 
 def ease(v): v = float(np.clip(v, 0, 1)); return v * v * (3 - 2 * v)
@@ -67,7 +68,7 @@ def ease(v): v = float(np.clip(v, 0, 1)); return v * v * (3 - 2 * v)
 
 def anime(im, p, t):
     if not p["at"] <= t < p["to"]: return
-    (y, h), (a, b), u, k, n = p["box"], p.get("feather", [110, 230]), t - p["at"], 0, p["segs"]
+    (y, h), (a, b), u, k, n = [v * K for v in p["box"]], [v * K for v in p.get("feather", [110, 230])], t - p["at"], 0, p["segs"]
     while k < len(n) - 1 and u >= n[k][2] - 1e-6: u -= n[k][2]; k += 1
     f, st, du, fx, zo, fy, pl = (n[k] + [.5, None])[:7]; zo = zo[0] + (zo[1] - zo[0]) * u / du if isinstance(zo, list) else zo; c = CL.setdefault("anime " + f, (Clip(f), 1e9))[0]; f = c.at(round((st + min(u, (pl / FPS if pl else du) - 1 / FPS)) * FPS)); fh, fw = f.shape[:2]; z = max(W / fw, h / fh) * zo; x = np.clip(fx * fw - W / z / 2, 0, fw - W / z); y0 = np.clip(fy * fh - h / z / 2, 0, fh - h / z)
     f = cv2.warpAffine(f, np.float32([[z, 0, -x * z], [0, z, -y0 * z]]), (W, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32); r = np.arange(h); m = np.array([ease(v / max(a, 1)) * ease((h - 1 - v) / max(b, 1)) for v in r], np.float32)[:, None, None]
@@ -92,7 +93,11 @@ def live(t, k):
     if s < .7:
         f = cv2.GaussianBlur(f, (0, 0), .32 / s)
     M = np.float64([[s, 0, -x * s], [0, s, -y * s], [0, 0, 1]]); q = P.get("shake"); warp = lambda m: cv2.warpAffine(f, m, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    im = np.mean([warp(shake(t + e) @ M).astype(np.float32) for e in np.linspace(-.008, .008, 9)], 0).round().astype(np.uint8) if q and q["at"] - .03 < t < q["to"] else warp(M[:2])
+    if q and q["at"] - .03 < t < q["to"]:
+        im = np.zeros((H, W, 3), np.float32)
+        for e in np.linspace(-.008, .008, 9): im += warp(shake(t + e) @ M)
+        im = (im / 9).round().astype(np.uint8)
+    else: im = warp(M[:2])
     if o.get("bw"): g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY); im = cv2.merge([g, g, g])
     return im
 
@@ -102,6 +107,6 @@ if __name__ == "__main__":
     if MODE == "--stills":
         for t in map(float, sys.argv[4].split(",")): cv2.imwrite(f"{OUT}_{t:06.2f}.png", picture(t))
         sys.exit()
-    a, b = map(float, sys.argv[4].split(",")) if MODE == "--range" else (0, END); e = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1", "-c:v", "libx264", "-preset", P.get("preset", "medium"), "-crf", str(P.get("crf", 17)), "-threads", "2", "-g", "60", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", OUT], stdin=subprocess.PIPE)
+    a, b = map(float, sys.argv[4].split(",")) if MODE == "--range" else (0, END); e = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1", "-c:v", "libx264", "-preset", P.get("preset", "medium"), "-crf", os.environ.get("CRF", str(P.get("crf", 17))), "-threads", "2", "-g", "60", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", OUT], stdin=subprocess.PIPE)
     for n in range(round(a * FPS), round(b * FPS)): e.stdin.write(picture(n / FPS).tobytes())
     e.stdin.close(); sys.exit(e.wait())
