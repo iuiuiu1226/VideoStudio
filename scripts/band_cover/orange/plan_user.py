@@ -12,7 +12,7 @@ L = lambda a, b, jp, zh: {"at": round(o(a), 2), "to": round(o(b), 2), "style": "
 V = lambda a, b, t: {"at": round(o(a), 2), "to": round(o(b), 2), "style": "singer", "text": [t], "y": .27, "x": .56}
 B = lambda a, b, t: {**V(a, b, t), "style": "band", "text": [t, "（團員喊的）"], "y": .283}
 words = [{"at": 0, "to": round(o(14.88), 2), "style": "title", "text": ["SPYAIR", "オレンジ", "一小節樂團 cover"], "y": .212, "x": .4},
-         {"at": round(o(16.28), 2), "to": round(o(19.93), 2), "style": "note", "text": ["第一次砸場地的招牌", "很緊張……"], "y": .772, "x": .5},
+         {"at": round(o(16.28), 2), "to": round(o(19.93), 2), "style": "note", "text": ["出包真的", "不能重來了⋯"], "y": .772, "x": .5},
          L(171.95, 177.05, "少し苦い　オレンジのよう", "像帶著些許苦味的橘子"), L(177.12, 181.25, "後に残った切なさ", "那份留在心裡的惆悵"),
          L(181.4, 183.8, "あと1秒だけ", "再一秒就好"), L(183.8, 186.1, "もう1秒だけ", "再多一秒就好"), L(186.18, 191.1, "なんて　惜しみながら行くよ", "即使如此不捨，也要繼續前行"),
          {"at": round(o(192.9), 2), "to": round(o(194.7), 2), "style": "crowd", "text": ["觀眾：還要打啊？"], "y": .465, "x": .52},
@@ -26,23 +26,24 @@ C = lambda a, b, fx=.5, zo=1, fy=.5, hold=0: [S + ("/e/w/all4.mp4" if BIG else "
 G = lambda a, b, fx=.5, zo=1, fy=.5, hold=0: [S + "/g/w/all.mp4", a / 30, (b - a + hold) / 30, fx, zo, fy, b - a]   # the same from the third recording (app buttons and subtitles cut off)
 A = lambda at, *segs, **k: {"at": at, "to": round(at + sum(s[2] for s in segs), 4), "box": [40, 720], "segs": segs, **k}
 WIDE = {"box": [80, 540], "feather": [70, 130], "op": .8}; BACK = {"box": [50, 640], "feather": [60, 50], "op": .8}; FULL = {"box": [0, 1920], "feather": [1, 1]}; HARD = {"feather": [1, 1], "op": 1, "fin": .01, "fout": .01}
-# the rivals Hinata (orange hair) and Kenma (yellow hair, red shirt): they meet, face each other, fight, smile; their teams in between
-anime = [A(14.5, C(94, 134, .62), C(403, 447, .55), C(447, 481, .6), fin=.5),                          # the day they met
-         A(20.1, C(643, 691), C(691, 725), **WIDE),                                                    # across the net, eye to eye
-         A(23.8, C(1803, 1817), C(1817, 1833, .5), **BACK), A(26.2, C(1833, 1854, .5, 1.06, 0), C(1854, 1877, .5, 1.06, 0), **BACK),   # one more second: his side in red, then the other side in blue
-         A(29.5, C(1329, 1345), C(1345, 1358, .55), C(1522, 1547, .55)),                               # both teams
-         A(45.7333, C(2090, 2093, .3), C(2093, 2098, .5), C(2098, 2100, .74, hold=5), **FULL, op=.94, fin=.01, fout=.01),   # the second ball is hit: he storms at us over the whole picture
-         A(46.2333, C(2101, 2137, .62), C(2137, 2156, .55), box=[0, 700], op=.88, fin=.04, feather=[1, 200]),   # and the other one saves it
+# two teams, not only two boys: the setter Kageyama, Karasuno (orange) and Nekoma (red), and what they stand for, the crow and the cat; Hinata and Kenma come back for the high points
+anime = [A(9.0667, C(1050, 1084, .5, [1, 1.05], .5, 14), G(477, 504, .6), G(504, 506, .1), G(506, 507, .3, hold=6), **FULL, op=1, fin=.07, fout=.05),   # out of the whip pan: Kageyama serves, the ball lands where the band's second part begins
+         A(14.5, C(224, 262, .7), C(268, 296, .5, 1.3, 1), G(645, 679, .5, [1, 1.08], .5, 18), fin=.5),   # the cat, the crow, and an orange sky for "like an orange"
+         A(20.1, G(680, 726, .8, [1, 1.08], .7, 16), box=[50, 660], feather=[50, 40], op=.82, fin=.35, fout=.4),   # what stays in the heart: Kageyama and Hinata after the lost match
+         A(23.8, G(1719, 1749, .4), **BACK), A(26.2, C(726, 766, .5, 1, .3, 4), **BACK),               # one more second: Karasuno's setter, then Nekoma's captain
+         A(29.5, G(2007, 2042, .5), C(1358, 1377, .4)),                                                # the orange team
+         A(45.7333, C(2090, 2093, .3), C(2093, 2098, .5), C(2098, 2100, .74, hold=5), **FULL, op=.94, fin=.01, fout=.01),   # the second ball is hit: Hinata storms at us over the whole picture
+         A(46.2333, C(2101, 2137, .62), G(2300, 2319, .6), box=[0, 700], op=.88, fin=.04, feather=[1, 200]),   # the ball flies, the libero shouts
          A(50.9, C(822, 880), C(1430, 1455), op=.82),                                                  # suddenly missed: the two old coaches, rivals for life (the film's own words stay)
-         A(54.8, C(2031, 2043), C(1017, 1049, .55)),                                                   # do not stop
-         A(57.1667, C(1877, 1904, .5, 1.06, 0), C(1904, 1927, .5, 1.06, 0)),                           # do not look back
+         A(54.8, G(2192, 2211, .7), G(2211, 2221, .5), G(2235, 2250, .5), op=.8),                      # do not stop: Tanaka runs up and smashes
+         A(57.1667, G(1106, 1155, .3, 1.12, .3, 1), op=.8),                                            # do not look back: Kageyama walks on
          A(60.9, C(1655, 1674), C(1600, 1618, .6), C(1674, 1694)),                                     # just keep going: everybody cheers
-         A(65.0, C(1547, 1580), C(2156, 2166, .5, [1, 1.08], .5, 28), **WIDE)]                         # he smiles, and they grin at each other
+         A(65.0, C(1207, 1248, .5), C(1248, 1266, .5), C(250, 262, .9), **WIDE)]                       # "surely": Kageyama sets against Lev, whose eye turns into the cat's
 anime += [A(69.0667, C(962, 1000, .42), box=[1130, 790], feather=[230, 1], op=.9, fin=.25, fout=.1),   # interlude: the court lies on the stage floor
-          A(70.3333, C(939, 957, .5), G(2517, 2535, .55), G(2571, 2588, .72, hold=1), G(2588, 2606), box=[0, 960], line="bottom", slide=[-1, -1], **HARD),   # on the beat, over everything: Hinata above ...
-          A(70.6333, C(1976, 1985, .55), C(2018, 2031, .6, hold=5), C(880, 898, .45), G(2608, 2620, .55, hold=6), box=[960, 960], line="top", slide=[1, 1], **HARD),   # ... against Kenma below, until eye meets eye; then they open like doors
-          A(75.7333, G(643, 679, .5), G(2648, 2661, .5, [1, 1.05], .5, 11), box=[0, 900], feather=[1, 330], op=.8, fin=.35, fout=.35),   # "surely": the orange evening sky
-          A(78.7333, C(1748, 1766), G(1856, 1874, .5, 1.06, 0), G(1884, 1902, .5, 1.06, 0), box=[0, 1250], feather=[1, 330], op=.95, fin=.07, fout=.3)]   # last bars: the toss, the run, the spike, then the band's last chord
+          A(69.7333, C(268, 304, .5, 1.3, 1), G(1745, 1763, .65), G(2517, 2535, .55), G(2588, 2606), box=[0, 960], line="bottom", slide=[-1, -1], **HARD),   # on the beat, over everything: the crow, Kageyama, Hinata above ...
+          A(70.0333, C(236, 262, 1, hold=1), C(1988, 2004, .5, hold=2), C(2018, 2031, .6, hold=5), G(2608, 2620, .55, hold=6), box=[960, 960], line="top", slide=[1, 1], **HARD),   # ... the cat, Kuroo, Kenma below, until eye meets eye; then they open like doors
+          A(75.7333, C(104, 164, .1, 1, 0), box=[0, 900], feather=[1, 330], op=.85, fin=.35, fout=.35),   # "surely": a crow in the sky, its feather falls (the title's feathers follow)
+          A(78.7333, C(1731, 1745, .75), C(1746, 1758), G(1881, 1909, .5, 1.06, 0), box=[0, 1250], feather=[1, 330], op=.95, fin=.07, fout=.3)]   # last bars: Kageyama sets, Hinata spikes, then the band's last chord
 P = {"wav": S + "/b/b48.wav", "clips": clips, "sound": snd, "wavs": {"2": [None, 2000], "4": [S + "/c/a.wav", 1000]}, "joins": [.12, .02, .06, .06], "tails": {"0": [0, 1.13, 1], "1": [0, .5, 1], "3": [.3, .03, 1]}, "anime": anime, "shots": shots, "shake": {"at": 3.0, "to": 6.2, "jolt": 20, "tremble": 6, "turn": .28, "zoom": .055}, "words": words, "crf": 15, "preset": "medium", "fade_out": .08}
 # before the band's opening: Hinata wants the match that has no second try, Kenma smiles (cold_open.py); as in the vocalist's second export its sound runs on under the band and fades there (cold.wav holds that fade); C0 seconds, everything else moves back by that much
 C0 = 4.1; LATE = 23 / 30   # LATE: the band comes in that much earlier in its song than when the drawn clips and the shake were set
