@@ -27,7 +27,7 @@ G = lambda a, b, fx=.5, zo=1, fy=.5, hold=0: [S + "/g/w/all.mp4", a / 30, (b - a
 A = lambda at, *segs, **k: {"at": at, "to": round(at + sum(s[2] for s in segs), 4), "box": [40, 720], "segs": segs, **k}
 WIDE = {"box": [80, 540], "feather": [70, 130], "op": .8}; BACK = {"box": [50, 640], "feather": [60, 50], "op": .8}; FULL = {"box": [0, 1920], "feather": [1, 1]}; HARD = {"feather": [1, 1], "op": 1, "fin": .01, "fout": .01}
 # the rivals Hinata (orange hair) and Kenma (yellow hair, red shirt): they meet, face each other, fight, smile; Kageyama, their teams, the crow and the cat in between
-anime = [A(9.0667, C(1050, 1084, .5, [1, 1.05], .5, 14), G(477, 504, .6), G(504, 506, .1), G(506, 507, .3, hold=6), **FULL, op=1, fin=.07, fout=.05),   # out of the whip pan: Kageyama serves, the ball lands where the band's second part begins
+anime = [A(10.1333, C(1050, 1084, .5, [1, 1.05], .5, 13), G(477, 504, .6), G(504, 506, .1), G(506, 507, .3, hold=7), **FULL, op=1, fin=.07, fout=.1),   # Kageyama serves: his hand meets the ball on the first part's last chord (16.78 s), it flies while the chord rings out and lands when that is gone
          A(14.5, C(94, 134, .62), C(403, 447, .55), C(447, 481, .6), fin=.5),                          # the day they met
          A(20.1, C(643, 691), **WIDE, fout=.01), A(21.7, G(680, 714, .8, [1, 1.05], .7), box=[50, 660], feather=[50, 40], op=.82, fin=.01),                                # across the net; then Kageyama and Hinata under an orange sky
          A(23.8, C(1803, 1817), C(1817, 1833, .5), **BACK), A(26.2, C(1833, 1854, .5, 1.06, 0), C(1854, 1877, .5, 1.06, 0), **BACK),   # one more second: his side in red, then the other side in blue
