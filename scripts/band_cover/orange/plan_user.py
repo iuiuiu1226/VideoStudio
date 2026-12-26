@@ -33,7 +33,9 @@ anime = [A(10.1333, C(1050, 1084, .5, [1, 1.05], .5, 13), G(477, 504, .6), G(504
          A(23.8, C(1803, 1817), C(1817, 1833, .5), **BACK), A(26.2, C(1833, 1854, .5, 1.06, 0), C(1854, 1877, .5, 1.06, 0), **BACK),   # one more second: his side in red, then the other side in blue
          A(29.5, G(2007, 2042, .5), C(1358, 1377, .4)),                                                # the orange team
          A(45.7333, C(2090, 2093, .3), C(2093, 2098, .5), C(2098, 2100, .74, hold=5), **FULL, op=.94, fin=.01, fout=.01),   # the second ball is hit: he storms at us over the whole picture
-         A(46.2333, C(2101, 2137, .62), C(2137, 2156, .55), box=[0, 700], op=.88, fin=.04, feather=[1, 200]),   # and the other one saves it
+         A(46.2333, C(2101, 2125, .45), box=[0, 700], op=.88, fin=.04, fout=.25, feather=[1, 200]),    # and it flies over; then nothing in front of the real ball and the listener who really plays it back (52.5 s)
+         A(47.7667, G(1981, 2007, .6), box=[0, 860], feather=[1, 220], op=.94, fin=.05, fout=.01),    # received! ...
+         A(48.6333, C(2137, 2156, .55), box=[0, 700], op=.88, fin=.01, feather=[1, 200]),              # ... and the other side has to run
          A(50.9, C(822, 880), C(1430, 1455), op=.82),                                                  # suddenly missed: the two old coaches, rivals for life (the film's own words stay)
          A(54.8, G(2192, 2211, .7), G(2211, 2221, .5), G(2235, 2250, .5), op=.8),                      # do not stop: Tanaka runs up and smashes
          A(57.1667, C(1877, 1904, .5, 1.06, 0), C(1904, 1927, .5, 1.06, 0)),                           # do not look back
