@@ -2,7 +2,7 @@
 
 SCALE=2 in the environment draws 2160x3840 (every length in the plan stays in pixels of 1080x1920); FONT_DIR: folder of the Shippori Mincho files.
 usage: render.py plan.json OUT.mp4 [--range a,b | --stills t1,t2,...]      sound: render.py plan.json OUT.wav --sound
-plan.json: clips  {name: [file, film time of its first frame]}            30 fps
+plan.json: clips  {name: [file or list of files, film time of its first frame]}            30 fps
            shots  [[out time, clip, {zoom, cx, cy, track or path [[time, x, y], ...], dx, dy, smooth}], ...]    numbers, or [[out time, value], ...] for a move
            turns  [[from, to], ...]                                       the live picture stands on its head in between, with a quick spin on both ends
            anime  [{at, to, src: [file, start s, frames per frame], fx, fy, zoom, box: [top, height], feather: [top, bottom], op, fin, fout, tint: [b, g, r] factors, mode: "screen", head: 1 (upside down), quarter: turns to the left, angle: [[time, degrees], ...]}, ...]
@@ -18,9 +18,17 @@ ease = lambda v: float(np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1)))
 
 
 class Clip:
-    def __init__(s, path): s.c = cv2.VideoCapture(path); s.n = int(s.c.get(7)); s.i = -1; s.f = None; assert s.n, path
+    """Pictures of a file by number; path may be a list of files that follow each other."""
+    def __init__(s, path):
+        s.parts = [Clip(p) for p in path] if isinstance(path, list) else None
+        if s.parts: s.n = sum(p.n for p in s.parts); return
+        s.c = cv2.VideoCapture(path); s.n = int(s.c.get(7)); s.i = -1; s.f = None; assert s.n, path
     def at(s, k):
         k = min(max(k, 0), s.n - 1)
+        if s.parts:
+            for p in s.parts:
+                if k < p.n: return p.at(k)
+                k -= p.n
         if k < s.i or k > s.i + 40: s.c.set(1, k); s.i = k - 1
         while s.i < k: s.f = s.c.read()[1]; s.i += 1
         return s.f
