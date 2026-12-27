@@ -1,7 +1,7 @@
 """Plan for the 逆様 (Polkadot Stingray, 氷の城壁 ending) film. usage: plan.py WORK_FOLDER OUT.json
 The vocalist's own shortened close recording (B) is the film and the sound; film time = its time. Phrase starts: official song (forced alignment + its own moving lyrics), moved by the measured offsets, then the live singer's own note starts.
 Same music, other files: wide recording = film - .3665 s before the vocalist's cut at 50.6 s, + 41.17 s after it; official video = film - 14.45 / + 30.73 (from 104 s: + 30.46); drawn ending = film - 41.02 from 97 s on."""
-import json, sys
+import json, numpy as np, sys
 S, OUT = sys.argv[1:3]; f = lambda t: round(t * 30) / 30
 clips = {"B": [S + "/w/B.mp4", 0], "A": [S + "/w/A.mp4", 132 - 41.17]}
 WIDE = lambda a, b, z: (a, b, "A", {"zoom": z, "cx": .5, "cy": .56})
@@ -55,16 +55,30 @@ TOP = {"box": [0, 700], "feather": [1, 230], "op": .88}; SNOW = {"box": [0, 800]
 anime = [E(8.3, 12.75, 2.2, **{**TOP, "op": .6}, zoom=1.1, fx=.6, fin=1.2, fout=.4),                                            # the ice wall behind the title
          R(16.6, 17.8, 2.25, **TOP, zoom=1.12, fx=.42),                                                                           # he scratches his head: so loud
          R(18.95, 20.9, 4.8, **TOP, zoom=1.35, fx=.62, fy=.4), E(22.75, 25.6, 45.2, **TOP, zoom=1.12, fx=.62, fin=.4),            # the look away; the silent night
-         E(32.4, 34.8, 35.6, **TOP, zoom=1.16, fx=.6), E(35.2, 38.0, 48.45, fx=[[35.75, .285], [36.85, .74]], op=.98, fin=.12, fout=.01), R(39.85, 41.8, 25.82, **TOP, zoom=1.3, fx=.45, fy=.45, fin=.1),            # upright and upside down: who will I be; he meets a smiling self (and the phone is out of sight); stand by for the pinch
+         R(30.62, 31.35, 15.62, fx=.49, op=.98, fin=.07, fout=.01), E(32.4, 34.8, 35.6, **TOP, zoom=1.16, fx=.6), E(35.2, 38.0, 48.45, fx=[[35.75, .285], [36.85, .74]], op=.98, fin=.12, fout=.01), R(39.85, 41.8, 25.82, **TOP, zoom=1.3, fx=.45, fy=.45, fin=.1),            # on the swings, over a hand on the phone; upright and upside down: who will I be; he meets a smiling self (and the phone is out of sight); stand by for the pinch
          E(41.8, 42.85, 1.4, fx=.5, tint=[1, .86, .7], op=.94, fin=.12, fout=.3), R(45.95, 47.4, 31.75, fx=.42, op=.95, fin=.06, fout=.2),            # the wall comes; tears
          R(51.0, 52.9, 81.75, **TOP, zoom=2.1, fx=.42, fy=.45), R(54.75, 56.3, 85.55, **TOP, zoom=2.0, fx=.2, fy=.45),
          R(60.2, 63.4, 90.7, box=[0, 760], feather=[1, 200], mode="screen", floor=26, op=1, zoom=1.05, fin=.4, fout=.5),        # alone in the ring of sound; the guitar solo stays the guitarist's own
          E(79.23, 79.4, 55.08, op=.8, fin=.08, fout=.01), E(79.4, 80.3, 55.27, mode="screen", floor=60, op=.9, fin=.01, fout=.5),   # the mirror breaks into the last chorus
          R(83.2, 84.7, 113.87, fx=.38, op=.95, fin=.06, fout=.2), E(88.15, 91.75, 10.1, box=[0, 800], feather=[1, 240], mode="screen", floor=22, op=1, zoom=1.35, fx=.72, fy=.45, fin=.4),
-         E(92.2, 95.3, 14.1, **TOP, zoom=1.12, fx=.55, fin=.3), R(97.95, 98.95, 128.58, fx=.56, op=.95, fin=.05, fout=.12),          # a hand to the light; caught
+         E(92.2, 95.3, 14.1, **TOP, zoom=1.12, fx=.55, fin=.3), R(94.47, 95.97, 34.53, fx=.46, op=.98, fin=.1, fout=.01), R(97.95, 98.95, 128.58, fx=.56, op=.95, fin=.05, fout=.12),          # a hand to the light; her own smile, over the phone again; caught
          E(100.3, 104.7, 59.3, **SNOW, zoom=1.12, fx=[[101.0, .72], [104.6, .6]], fin=.8, fout=.4), E(109.5, 112.9, 63.9, **SNOW, zoom=1.5, fx=.37, fy=.45, fin=.4, fout=.5),   # her song in ice; "you"
          R(114.6, 116.1, 145.05, **TOP, zoom=1.12, fx=.45), R(116.2, 117.2, 150.3, **TOP, zoom=1.2, fx=.55), R(118.45, 118.95, 148.95, **TOP, zoom=1.12, fx=.5, fout=.05), R(118.95, 119.6, 149.6, **TOP, zoom=1.12, fx=.6, fin=.05),
          E(121.0, 122.65, 3.0, tint=[.96, .68, .42], op=.95, fin=.15, fout=.01), E(122.65, 122.85, 55.08, op=.9, fin=.02, fout=.01), E(122.85, 124.3, 55.27, mode="screen", floor=60, op=.95, fin=.01, fout=.8)]                                      # through the storm, and the wall breaks
-P = {"wav": S + "/b/f.wav", "end": f(132.6), "fade_out": .3, "black": .35, "clips": clips, "shots": shots, "turns": [[f(26.75), f(29.55)]], "words": words, "anime": anime,
+# ---- mist on the floor over the prop box, stands and cables: [from, to, [[time, top at the right, top at the left, where it steps up between them, middle and height of an extra puff], ...]]; the vocalist's shoes stay clear
+mist = [[0, 18.35, [[0, .675, .82, .5, .67, .05], [5.5, .675, .82, .5, .67, .05], [6.7, .67, .8, .5, .67, .055], [7.6, .65, .77, .47, .66, .055], [9, .645, .755, .47, .73, .05], [12.5, .65, .76, .47, .73, .05], [13.3, .68, .78, .47, .69, .05], [17.5, .69, .79, .45, .67, .055], [18.2, .72, .74, .05, .4, .05]]],
+        [22.3, 26.75, [[22.3, .695, .8, .48, .68, .06], [23.1, .7, .81, .48, .67, .06], [23.6, .765, .85, .47, .66, .06], [24.2, .81, .88, .5, .6, .03], [26.7, .86, .92, .5, .6, 0]]], [29.85, 31.35, [[29.8, .84, .92, .45, .65, .02], [31.3, .86, .93, .45, .65, .02]]], [39.4, 41.5, [[39.4, .82, .86, .35, .55, .03], [41.4, .83, .87, .35, .55, .03]]],
+        [50.75, 66.4, [[50.7, .745, .83, .5, .82, .06], [59.1, .745, .82, .55, .82, .06], [59.6, .74, .8, .5, .8, .05], [59.9, .72, .74, .1, .5, 0], [60.3, .84, .82, .3, .27, .06], [60.8, .85, .83, .3, .25, .05], [61.5, .88, .9, .3, .3, 0], [62.3, .84, .91, .5, .75, .02], [64.8, .82, .89, .5, .75, .02], [66.4, .9, .93, .5, .75, 0]]],
+        [79.8, 86.5, [[79.8, .84, .92, .55, .77, .02], [82, .82, .92, .55, .77, .02], [84.5, .82, .91, .55, .8, .045], [86.5, .82, .91, .55, .8, .045]]], [92.4, 104.75, [[92.4, .76, .86, .66, .93, .055], [93.5, .76, .86, .66, .93, .055], [95, .745, .84, .62, .89, .055], [97.4, .735, .83, .6, .88, .06], [104.7, .735, .82, .6, .88, .06]]],
+        [109.4, 116.45, [[109.4, .745, .83, .58, .89, .055], [112.9, .745, .83, .58, .88, .055], [114.5, .785, .85, .55, .82, .055], [116.4, .785, .85, .55, .82, .055]]], [118.45, 119.65, [[118.4, .755, .84, .55, .84, .055], [120, .755, .84, .55, .84, .055]]],
+        [122.65, 125.4, [[122.6, .745, .81, .5, .6, .06], [123.1, .745, .79, .42, .58, .06], [123.5, .71, .74, .1, .5, .05], [124.1, .665, .67, 0, .33, .03], [124.6, .65, .65, 0, .2, .02], [125.4, .66, .66, 0, .2, 0]]], [129.4, 132.6, [[129.4, .65, .73, .48, .69, .045], [130.4, .65, .73, .48, .69, .045], [131.2, .68, .76, .48, .72, .045], [132.6, .665, .75, .48, .7, .05]]]]
+inside = lambda t: any(p - .001 <= t < q - .001 for p, q in ((f(a), f(b)) for a, b, *_ in cuts)); edges = {f(s) for s, *_ in shots} | {0, f(132.6)}; fog = []
+for a, b, K in mist:   # none in close-ups and in the other camera; hard at a cut, soft everywhere else
+    a, b = f(a), f(b); T, *V = zip(*K); H = [x for x in edges if a < x < b]; i, o = (0 if x in edges else .4 for x in (a, b)); at = lambda t, s: [round(t, 3), *(round(float(np.interp(t, T, v)), 4) for v in V), s]; hazy = lambda t: 0 if inside(t) else 1
+    M = {t: hazy(t) for t in [a, b - .034, *(k for k in T if a < k < b - .034), *H, *(x - .034 for x in H)]}
+    if i: M[a], M[a + i] = 0, 1
+    if o: M[b - o], M[b - .034] = 1, 0
+    fog += [at(a - .001, 0), *(at(t, M[t]) for t in sorted(M)), at(b - .001, 0)]
+P = {"fog": fog, "wav": S + "/b/f.wav", "end": f(132.6), "fade_out": .3, "black": .35, "clips": clips, "shots": shots, "turns": [[f(26.75), f(29.55)]], "words": words, "anime": anime,
      "card": {"at": f(126.45), "to": f(129.65), "top": {"clip": "B", "zoom": 1.9, "cx": .3, "cy": .52}, "bottom": R(0, 0, 146.63, zoom=1, fx=.5, hold=2.9)}}
 json.dump(P, open(OUT, "w"), ensure_ascii=False, indent=1); print("end %.3f s, %d lyric items, %d drawn scenes" % (P["end"], len(words), len(anime)))

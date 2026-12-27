@@ -6,6 +6,7 @@ plan.json: clips  {name: [file, film time of its first frame]}            30 fps
            shots  [[out time, clip, {zoom, cx, cy, track or path [[time, x, y], ...], dx, dy, smooth}], ...]    numbers, or [[out time, value], ...] for a move
            turns  [[from, to], ...]                                       the live picture stands on its head in between, with a quick spin on both ends
            anime  [{at, to, src: [file, start s, frames per frame], fx, fy, zoom, box: [top, height], feather: [top, bottom], op, fin, fout, tint: [b, g, r] factors, mode: "screen", head: 1 (upside down)}, ...]
+           fog    see fog()
            card   {at, to, top: {...}, bottom: anime}                    a playing card: the singer above, the drawn girl upside down below
            words  see words.py          wav, end, fade_out, black (s of the fade to black)
 """
@@ -58,6 +59,27 @@ def spun(t):
     return live(t)
 
 
+def noise(n, seed):
+    """Soft clouds that join left to right, -1..1."""
+    r = np.random.default_rng(seed).standard_normal((n, 4 * n)).astype(np.float32); r = np.tile(r, (1, 3)); r = sum(cv2.GaussianBlur(r, (0, 0), s) * s for s in (5, 11)); r = r[:, 4 * n:8 * n]; return r / np.abs(r).max()
+
+
+CLOUD = []
+
+
+def fog(im, t):
+    """Mist lying on the stage floor over boxes, stands and cables: P["fog"] = [[time, top at the right, top at the left, where it steps up between them, middle and height of an extra puff, strength], ...], as parts of the picture."""
+    q = P.get("fog")
+    if not q: return im
+    T, *V = zip(*q); a, b, mid, px, ph, s = (float(np.interp(t, T, v)) for v in V)
+    if s <= .01: return im
+    if not CLOUD: CLOUD.extend([noise(160, 1), noise(160, 2)])
+    gw, gh = 135, 240; y0 = max(0, int((min(a, b) - ph - .14) * gh)); lo = im[y0 * 8 * K:]; g = cv2.resize(lo, (gw, gh - y0), interpolation=cv2.INTER_AREA).astype(np.float32); soft, haze = (cv2.GaussianBlur(g, (0, 0), v, borderType=cv2.BORDER_REPLICATE) for v in (4, 10))
+    x = np.arange(gw) / gw; u = np.clip((x - mid) / .22 + .5, 0, 1); edge = b + (a - b) * u * u * (3 - 2 * u) - ph * np.exp(-((x - px) / .13) ** 2); roll = lambda c, v: np.roll(c, -int(t * v), 1)[:gh - y0, :gw]; n = .6 * roll(CLOUD[0], 9) + .4 * roll(CLOUD[1], -5); y = (np.arange(y0, gh) + .5)[:, None] / gh + n * .03
+    v = np.clip((y - edge) / .1, 0, 1); m = (v * v * (3 - 2 * v) * s)[..., None]; w = np.clip((y - edge) / .06, 0, 1)[..., None]; c = soft * (1 - w) + haze * w; lum = c.mean(2, keepdims=True); c = c * .82 + (lum * .22 + 24 + 26 * n[..., None]) * w
+    up = lambda z: cv2.resize(z, (W, im.shape[0] - y0 * 8 * K), interpolation=cv2.INTER_CUBIC); m = np.clip(up(m), 0, 1)[..., None]; grain = np.random.default_rng(round(t * FPS)).normal(0, 1.6, m.shape).astype(np.float32); im[y0 * 8 * K:] = np.clip(lo * (1 - m) + (up(c) + grain) * m + .5, 0, 255).astype(np.uint8); return im
+
+
 def drawn(p, t, w, h):
     f, st, pace = (p["src"] + [1])[:3]; n = p.get("hold"); u = t - p["at"]; u = min(u, n - 1 / FPS) if n else u; f = clip("a " + f, f).at(round((st + u * pace) * FPS)); f = f[::-1, ::-1] if p.get("head") else f; return crop(np.ascontiguousarray(f), val(p.get("zoom", 1), t), val(p.get("fx", .5), t), val(p.get("fy", .5), t), w, h)
 
@@ -79,7 +101,7 @@ def card(im, c, t):
 
 
 def picture(t):
-    import words; im = np.ascontiguousarray(spun(t))
+    import words; im = fog(np.ascontiguousarray(spun(t)), t)
     for p in P.get("anime", []): anime(im, p, t)
     if P.get("card"): card(im, P["card"], t)
     for a, b, s in P.get("dim", []):   # a darker stage behind big words
