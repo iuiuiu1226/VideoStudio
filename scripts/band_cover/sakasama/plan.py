@@ -4,7 +4,20 @@ Same music, other files: wide recording = film - .3665 s before the vocalist's c
 import json, sys
 S, OUT = sys.argv[1:3]; f = lambda t: round(t * 30) / 30
 clips = {"B": [S + "/w/B.mp4", 0], "A": [S + "/w/A.mp4", 132 - 41.17]}
-shots = [[0, "B", {}], [f(104.75), "A", {"zoom": [[104.7, 1.75], [107.4, 1.9]], "cx": .5, "cy": .56}], [f(107.4), "B", {}], [f(116.45), "A", {"zoom": [[116.4, 1.9], [118.5, 1.75]], "cx": .5, "cy": .56}], [f(118.45), "B", {}]]
+WIDE = lambda a, b: (a, b, "A", {"zoom": [[a, 1.75], [b, 1.9]], "cx": .5, "cy": .56})
+NEAR = lambda a, b, z, path: (a, b, "B", {"zoom": [[a, z], [b, z + .1]], "path": path})   # closer on the vocalist; path: where the middle of the picture goes [[time, x, y], ...]
+cuts = [NEAR(31.35, 32.4, 1.65, [[31.4, .42, .43], [31.7, .5, .42], [32.1, .55, .44], [32.4, .56, .46]]),
+        NEAR(38.0, 39.4, 1.7, [[37.6, .37, .42], [38.0, .36, .42], [38.3, .43, .43], [38.6, .44, .44], [39.4, .43, .44]]),     # also leaves the finger on the lens outside
+        NEAR(56.36, 59.1, 1.95, [[56.3, .61, .45], [57.2, .6, .45], [57.8, .565, .45], [58.4, .52, .45], [59.1, .47, .45]]),
+        NEAR(86.5, 87.7, 1.65, [[86.5, .51, .38], [87.0, .55, .39], [87.7, .5, .43]]),
+        NEAR(95.97, 97.38, 1.95, [[96.0, .7, .44], [96.6, .64, .43], [97.3, .61, .43]]),
+        WIDE(104.75, 107.4), NEAR(107.4, 109.4, 1.85, [[107.4, .61, .47], [108.0, .54, .46], [108.6, .49, .45], [109.4, .51, .44]]),
+        NEAR(112.95, 114.45, 1.75, [[112.9, .67, .41], [113.5, .65, .41], [114.4, .62, .42]]), WIDE(116.45, 118.45),
+        NEAR(119.65, 121.0, 1.85, [[119.6, .61, .44], [120.3, .6, .46], [121.0, .6, .47]])]
+shots = [[0, "B", {}]]
+for a, b, c, o in cuts:
+    if shots[-1][0] == f(a): shots.pop()
+    shots += [[f(a), c, o], [f(b), "B", {}]]
 # ---- lyrics
 Z = lambda a, b, t, y=.765, **k: {"kind": "zh", "at": a, "to": b, "text": t, "size": 46, "x": .5, "y": y, **k}
 C = lambda a, b, t, x, y, size=84, big=None, **k: {"kind": "col", "at": a, "to": b, "text": t, "x": x, "y": y, "size": size, **({"big": big} if big else {}), "drift": 9, **k}
@@ -42,7 +55,7 @@ TOP = {"box": [0, 700], "feather": [1, 230], "op": .88}; SNOW = {"box": [0, 800]
 anime = [E(8.3, 12.75, 2.2, **{**TOP, "op": .6}, zoom=1.1, fx=.6, fin=1.2, fout=.4),                                            # the ice wall behind the title
          R(16.6, 17.8, 2.25, **TOP, zoom=1.12, fx=.42),                                                                           # he scratches his head: so loud
          R(18.95, 20.9, 4.8, **TOP, zoom=1.35, fx=.62, fy=.4), E(22.75, 25.6, 45.2, **TOP, zoom=1.12, fx=.62, fin=.4),            # the look away; the silent night
-         E(32.4, 34.8, 35.6, **TOP, zoom=1.16, fx=.6), R(39.85, 41.8, 25.82, **TOP, zoom=1.3, fx=.45, fy=.45, fin=.1),            # upright and upside down: who will I be; stand by for the pinch
+         E(32.4, 34.8, 35.6, **TOP, zoom=1.16, fx=.6), E(35.2, 38.0, 48.45, fx=[[35.75, .285], [36.85, .74]], op=.98, fin=.12, fout=.01), R(39.85, 41.8, 25.82, **TOP, zoom=1.3, fx=.45, fy=.45, fin=.1),            # upright and upside down: who will I be; he meets a smiling self (and the phone is out of sight); stand by for the pinch
          E(41.8, 42.85, 1.4, fx=.5, tint=[1, .86, .7], op=.94, fin=.12, fout=.3), R(45.95, 47.4, 31.75, fx=.42, op=.95, fin=.06, fout=.2),            # the wall comes; tears
          R(51.0, 52.9, 81.75, **TOP, zoom=2.1, fx=.42, fy=.45), R(54.75, 56.3, 85.55, **TOP, zoom=2.0, fx=.2, fy=.45),
          R(60.2, 63.4, 90.7, box=[0, 760], feather=[1, 200], mode="screen", floor=26, op=1, zoom=1.05, fin=.4, fout=.5),        # alone in the ring of sound; the guitar solo stays the guitarist's own

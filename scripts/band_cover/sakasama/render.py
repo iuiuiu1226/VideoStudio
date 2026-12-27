@@ -3,7 +3,7 @@
 SCALE=2 in the environment draws 2160x3840 (every length in the plan stays in pixels of 1080x1920); FONT_DIR: folder of the Shippori Mincho files.
 usage: render.py plan.json OUT.mp4 [--range a,b | --stills t1,t2,...]      sound: render.py plan.json OUT.wav --sound
 plan.json: clips  {name: [file, film time of its first frame]}            30 fps
-           shots  [[out time, clip, {zoom, cx, cy, track, dx, dy, smooth}], ...]    numbers, or [[out time, value], ...] for a move
+           shots  [[out time, clip, {zoom, cx, cy, track or path [[time, x, y], ...], dx, dy, smooth}], ...]    numbers, or [[out time, value], ...] for a move
            turns  [[from, to], ...]                                       the live picture stands on its head in between, with a quick spin on both ends
            anime  [{at, to, src: [file, start s, frames per frame], fx, fy, zoom, box: [top, height], feather: [top, bottom], op, fin, fout, tint: [b, g, r] factors, mode: "screen", head: 1 (upside down)}, ...]
            card   {at, to, top: {...}, bottom: anime}                    a playing card: the singer above, the drawn girl upside down below
@@ -41,7 +41,9 @@ def crop(f, z, x, y, w, h, M2=None):
 
 def live(t, k=None, w=W, h=H, spin=None):
     k = [i for i, s in enumerate(P["shots"]) if s[0] <= t + 1e-6][-1] if k is None else k; _, name, o = P["shots"][k]; path, base = P["clips"][name]; f = clip(name, path).at(round((t - base) * FPS)); x, y = val(o.get("cx", .5), t), val(o.get("cy", .5), t)
-    if "track" in o: r = TR.setdefault(o["track"], np.load(o["track"])); g = np.exp(-.5 * ((r[:, 0] - t) / o.get("smooth", .4)) ** 2); g /= g.sum(); x, y = g @ r[:, 1] + o.get("dx", 0), g @ r[:, 2] + o.get("dy", 0)
+    if "path" in o: q = np.array(o["path"]); g = np.arange(q[0, 0] - 1, q[-1, 0] + 1, 1 / FPS); r = TR.setdefault(k, np.c_[g, np.interp(g, q[:, 0], q[:, 1]), np.interp(g, q[:, 0], q[:, 2])])
+    if "track" in o: r = TR.setdefault(o["track"], np.load(o["track"]))
+    if "track" in o or "path" in o: g = np.exp(-.5 * ((r[:, 0] - t) / o.get("smooth", .4)) ** 2); g /= g.sum(); x, y = g @ r[:, 1] + o.get("dx", 0), g @ r[:, 2] + o.get("dy", 0)
     return crop(f, val(o.get("zoom", 1), t), x, y, w, h, spin)
 
 
