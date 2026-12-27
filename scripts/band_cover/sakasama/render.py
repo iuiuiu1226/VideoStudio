@@ -99,7 +99,7 @@ def card(im, c, t):
 def logo(im, o, t):
     """The film's title on its own white: pulls back into place and stays."""
     if t < o["at"] - 1e-6: return
-    f, st, pace = o["src"]; f = clip("a " + f, f).at(round((st + (t - o["at"]) * pace) * FPS)).copy(); f[:o["wipe"]] = o["paper"]; u = np.clip((t - o["at"]) / .5, 0, 1); s = o["width"] * K / o["ink"][0] * (1 + .5 * (1 - u) ** 3 + .012 * (t - o["at"]))
+    f, st, pace = o["src"]; f = clip("a " + f, f).at(round((st + (t - o["at"]) * pace) * FPS)).copy(); f[:o["wipe"]] = o["paper"]; f[f.min(2) > o["paper"] - 9] = o["paper"]; u = np.clip((t - o["at"]) / .5, 0, 1); s = o["width"] * K / o["ink"][0] * (1 + .5 * (1 - u) ** 3 + .012 * (t - o["at"]))
     if s < .7: f = cv2.GaussianBlur(f, (0, 0), .32 / s)
     on = ease((t - o["at"] + 1 / FPS) / .13); new = cv2.warpAffine(f, np.float32([[s, 0, W / 2 - o["ink"][1] * s], [0, s, H * .48 - o["ink"][2] * s]]), (W, H), flags=cv2.INTER_CUBIC, borderValue=[o["paper"]] * 3); im[:] = cv2.addWeighted(new, on, im, 1 - on, 0)
 
