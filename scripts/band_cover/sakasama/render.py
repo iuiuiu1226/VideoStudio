@@ -62,15 +62,15 @@ def spun(t):
 
 def hide(f, q):
     """The thing inside the four corners q (parts of the picture) melts into the floor around it: the floor's own colours spread over it, soft at the edge."""
-    h, w = f.shape[:2]; q = q * (w, h); c = q.mean(0); r = np.ptp(q, 0).max(); x0, y0 = np.maximum((c - 1.5 * r).astype(int), 0); x1, y1 = np.minimum((c + 1.5 * r).astype(int), (w, h))
+    h, w = f.shape[:2]; q = q * (w, h); q[2:] += (q[[1, 0]] - q[2:]) * -.2; c = q.mean(0); r = np.ptp(q, 0).max(); x0, y0 = np.maximum((c - 1.6 * r).astype(int), 0); x1, y1 = np.minimum((c + 1.6 * r).astype(int), (w, h))
     if x1 - x0 < 16 or y1 - y0 < 16 or q[:, 1].min() > h or q[:, 0].min() > w or q[:, 0].max() < 0: return f
     k = 64 / r; part = f[y0:y1, x0:x1]; size = (max(int((x1 - x0) * k), 8), max(int((y1 - y0) * k), 8)); g = cv2.resize(part, size, interpolation=cv2.INTER_AREA).astype(np.float32)
     def shape(grow): m = np.zeros(size[::-1], np.float32); cv2.fillPoly(m, [np.round(((q - c) * grow + c - (x0, y0)) * k * 16).astype(np.int32)], 1, cv2.LINE_AA, 4); return m
-    lum = g.mean(2); out = 1 - shape(1.22); near = cv2.GaussianBlur(shape(1.7), (0, 0), 6) * out; mid = np.median(lum[near > .3]) if (near > .3).sum() > 20 else 0; out = out * np.clip((lum / max(mid, 1) - .45) / .35, .02, 1); fill = np.zeros_like(g); have = np.zeros(size[::-1], np.float32)
+    lum = g.mean(2); out = 1 - shape(1.4); near = cv2.GaussianBlur(shape(1.85), (0, 0), 6) * out; mid = np.median(lum[near > .3]) if (near > .3).sum() > 20 else 0; out = out * np.clip((lum / max(mid, 1) - .45) / .35, .02, 1); fill = np.zeros_like(g); have = np.zeros(size[::-1], np.float32)
     for s in (5, 10, 22, 45):   # the nearest floor first, wider where none is near
         n = cv2.GaussianBlur(out, (0, 0), s, borderType=cv2.BORDER_REFLECT); v = cv2.GaussianBlur(g * out[..., None], (0, 0), s, borderType=cv2.BORDER_REFLECT) / np.maximum(n, 1e-4)[..., None]; a = np.clip(n / .22, 0, 1) * (1 - have); fill += v * a[..., None]; have += a
-    fill = cv2.GaussianBlur(fill / np.maximum(have, 1e-4)[..., None], (0, 0), 3); m = np.clip(cv2.GaussianBlur(shape(1.16), (0, 0), 4.5) * 1.15, 0, 1); up = lambda v: cv2.resize(v, (x1 - x0, y1 - y0), interpolation=cv2.INTER_CUBIC); m = np.clip(up(m), 0, 1)[..., None]
-    f = f.copy(); f[y0:y1, x0:x1] = np.clip(part * (1 - m) + (up(fill) + np.random.default_rng(int(c[0])).normal(0, 2, m.shape).astype(np.float32)) * m + .5, 0, 255).astype(np.uint8); return f
+    fill = cv2.GaussianBlur(fill / np.maximum(have, 1e-4)[..., None], (0, 0), 3); m = np.clip(cv2.GaussianBlur(shape(1.32), (0, 0), 4.5) * 1.15, 0, 1); up = lambda v: cv2.resize(v, (x1 - x0, y1 - y0), interpolation=cv2.INTER_CUBIC); m = np.clip(up(m), 0, 1)[..., None]
+    f = f.copy(); f[y0:y1, x0:x1] = np.clip(part * (1 - m) + (up(fill) + np.random.default_rng(abs(int(c[0]))).normal(0, 2, m.shape).astype(np.float32)) * m + .5, 0, 255).astype(np.uint8); return f
 
 
 def drawn(p, t, w, h):
