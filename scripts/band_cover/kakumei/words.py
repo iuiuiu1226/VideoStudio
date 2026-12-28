@@ -116,5 +116,6 @@ def zh(T, L, t, y=1468, size=46, style="zh"):
         if not a - 1e-6 <= t < b - 1e-6: continue
         e = ease((t - a + .03) / .14) * ease((b - t) / .12); rows = text.split("\n")
         for r, row in enumerate(rows):
+            own = row.isascii(); w = [font(STYLE[style]["face"], size * 4).getlength(c) / 4 if own else size * 1.08 for c in row]          # Latin letters keep the widths of the font
             for n, ch in enumerate(row):
-                if ch != " ": put(T, glyph(ch, size, style), (540 + (n - (len(row) - 1) / 2) * size * 1.08) * K, (y + (r - (len(rows) - 1) / 2) * size * 1.36) * K, 1, 0, e)
+                if ch != " ": put(T, glyph(ch, size, style), (540 - sum(w) / 2 + sum(w[:n]) + w[n] / 2) * K, (y + (r - (len(rows) - 1) / 2) * size * 1.36) * K, 1, 0, e)

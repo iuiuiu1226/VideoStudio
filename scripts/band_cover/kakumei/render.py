@@ -9,7 +9,7 @@ plan.json: clips  {name: [film, people film of matte.py or null, film time that 
            drawn  [{at, to, play: [[out time, film, second of it, middle fx of the 9:16 window], ...] (each until the next), full: 1 whole picture, 0 panel, or [[time, 0-1], ...],
                     come, go: "right" "left" (pushed that way) "top" "cut", slant (px), down: px the band moves down below the panel}, ...]
            page   [{at, to, come, go, cells: [{at, play, box: [top, bottom], slant: [top, bottom], from: "left"/"right", hold: when it stops}, ...]}, ...]
-           words, style, jp, zh  see words.py       dim  [[from, to, strength], ...]   a darker stage, not darker people
+           words, style, jp, zh  see words.py       say  [[from, to, Chinese, English], ...]   spoken, not sung       dim  [[from, to, strength], ...]   a darker stage, not darker people
            logo   {file.png (alpha), at, y, width, alone, dark}: rises behind the people, then stays alone       wav, sound_to, end, fade_out, black (s of the fade to black)
 """
 import cv2, json, numpy as np, os, subprocess, sys
@@ -139,7 +139,7 @@ def picture(t):
     lay(T, t)
     for w in W_:
         if w[0] != "back": words.put(T, *w[1:])
-    words.zh(T, P.get("jp", []), t, 1386, 58, "jp"); words.zh(T, P["zh"], t); d = P.get("black", 0)
+    words.zh(T, P.get("jp", []), t, 1386, 58, "jp"); words.zh(T, P["zh"], t); words.zh(T, [[a, b, z] for a, b, z, _ in P.get("say", [])], t, 1386, 58); words.zh(T, [[a, b, e] for a, b, _, e in P.get("say", [])], t, 1466, 44); d = P.get("black", 0)
     if t >= END - d: T *= ease((END - 1 / FPS - t) / d)
     return np.clip(T + .5, 0, 255).astype(np.uint8)
 
