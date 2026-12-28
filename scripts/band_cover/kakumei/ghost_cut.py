@@ -1,6 +1,6 @@
 """Pictures of the official film made ready for ghosts.py.      usage: ghost_cut.py KIND OUT_FOLDER SOURCE [first last]
 figure  SOURCE: folder with f_000.png and m_000.png (picture and mask, BiRefNet): the figure is solid, the shine round it stays light
-cut     SOURCE: the same folder, by the mask alone, without the green of the background between the fingers; a number after it: hair darker than this (blue + green + red) that the mask took for night
+cut     SOURCE: the same folder, by the mask alone, without the green of the background between the fingers; a number after it: hair darker than this (blue + green + red) that the mask took for night; "green": leave the green in (Momo's earrings); "cap": fingers and hair that the film's upper edge cuts off get a round end
 face    SOURCE: film: the red face of Turbo Granny, pictures in LIST ("32,33,42"), laid over each other so that only the hair moves; it dissolves to the sides and the dark stays half see-through
 saucer  SOURCE: film: the rim of the flying saucer, solid"""
 import cv2, glob, numpy as np, os, sys
@@ -18,9 +18,14 @@ def whole(m, crumb, hole):
 if kind == "cut":
     for n, p in enumerate(sorted(glob.glob(src + "/f_*.png"))):
         f = cv2.imread(p); m = cv2.imread(p.replace("f_", "m_"), 0).astype(np.float32) / 255
-        if len(sys.argv) > 4:
+        green = "green" in sys.argv[4:]
+        if "cap" in sys.argv[4:]:
+            f, m = (cv2.copyMakeBorder(v, 60, 0, 0, 0, cv2.BORDER_REPLICATE) for v in (f, m)); on = np.flatnonzero(np.diff(np.r_[0, m[60] > .5, 0])); print(n, "cut off at the top:", [(int(a), int(b)) for a, b in zip(on[::2], on[1::2])]); Y, X = np.mgrid[:60, :f.shape[1]].astype(np.float32); top = np.zeros_like(m[:60])
+            for a, b in zip(on[::2], on[1::2]): r = (b - a) / 2; top = np.maximum(top, np.clip((1 - np.hypot((X - (a + b - 1) / 2) / r, (60 - Y) / min(r, 26))) * min(r, 26) + .5, 0, 1))
+            m[:60] = top
+        if len(sys.argv) > 4 and not green:
             s = cv2.GaussianBlur(cv2.medianBlur(f, 9), (0, 0), 1.5).astype(np.float32).sum(2); near = cv2.dilate((m > .5).astype(np.uint8), np.ones((331, 331))) > 0; near[len(f) * 2 // 5:] = False; hair = blur(whole((s < float(sys.argv[4])) & near, 20000, 9000), 1.6); solid = hair > .9; f[solid & (f.max(2) > 45) & (m < .3)] = np.median(f[solid], 0); m = np.maximum(m, hair); m = np.maximum(m, blur(cv2.morphologyEx((m > .4).astype(np.float32), cv2.MORPH_CLOSE, np.ones((13, 13))), 1.))
-        f = f.astype(np.float32) / 255; q = blur(f, .8); m *= 1 - sm(q[..., 1] - np.maximum(q[..., 0], q[..., 2]), .03, .07); body = whole(m, 9000, 60); a = np.clip(blur(cv2.erode(body, np.ones((3, 3))), 1.) * .5 + sm(m, .35, .8) * .5 * cv2.dilate(body, np.ones((5, 5))) + .5 * (cv2.erode(body, np.ones((9, 9))) > .5), 0, 1); low = (1 - sm(np.arange(len(f), dtype=np.float32) / len(f), .84, 1))[:, None]; a *= low; halo = blur(body, 26)[..., None] * (1 - a[..., None]); save(n, f, a, halo * low[..., None] * np.float32([1., .55, .62]) * .55)
+        f = f.astype(np.float32) / 255; q = blur(f, .8); m *= 1 - (not green) * sm(q[..., 1] - np.maximum(q[..., 0], q[..., 2]), .03, .07); body = whole(m, 9000, 60); a = np.clip(blur(cv2.erode(body, np.ones((3, 3))), 1.) * .5 + sm(m, .35, .8) * .5 * cv2.dilate(body, np.ones((5, 5))) + .5 * (cv2.erode(body, np.ones((9, 9))) > .5), 0, 1); low = (1 - sm(np.arange(len(f), dtype=np.float32) / len(f), .84, 1))[:, None]; a *= low; halo = blur(body, 26)[..., None] * (1 - a[..., None]); save(n, f, a, halo * low[..., None] * np.float32([1., .55, .62]) * .55)
 elif kind == "face":
     I = [int(v) for v in sys.argv[4].split(",")]; c = cv2.VideoCapture(src); F = []
     for i in I: c.set(1, i); F.append(c.read()[1])

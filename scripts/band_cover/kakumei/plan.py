@@ -31,7 +31,7 @@ DRAWN = [
 def ghost(name, a, b, frames, place, place2, **k): return dict(at=a, to=b, dir=f"{D}/gh/{name}", frames=frames, blend=0, place=place, place2=place2, **{"from": k.pop("come", [0, 380, .85]), **({"track": f"{D}/tr/{k.pop('track')}.json"} if "track" in k else {"film": 0}), **k})
 GHOSTS = [
     ghost("okg", 12.85, 14.45, [[12.85, 0], [14.2, 15], [15, 15]], [585, 612, .52], [585, 606, .54], up=.32, down=.2, burst=.15, fade=[780, 930], track="okg"),
-    ghost("spi", 24.8, 26.35, [[24.8, 2], [25.7, 8], [27, 8]], [560, 560, .75], [560, 552, .8], up=.3, down=.2, burst=.15, fade=[800, 1010], track="spi"),
+    ghost("shock", 24.8, 26.35, [[24.8, 0], [25.45, 0], [25.484, 1], [27, 1]], [604, 556, .5], [608, 540, .53], up=.3, down=.2, burst=.15, fade=[800, 1010], track="spi"),
     ghost("momo", 50.3, 52.45, [[50.3, 2], [51.9, 27], [53, 27]], [561, 605, 1.12], [566, 590, 1.2], come=[0, 420, .8], up=.4, down=.22, burst=.25, glow=.3, fade=[880, 1180], track="momo"),
     ghost("mask", 66.75, 69.4, [[66.75, 0], [67.45, 1.9], [67.5, 3], [67.75, 5.9], [67.8, 6], [68.9, 10.4], [70, 10.4]], [560, 372, .62], [560, 384, .64], come=[0, -560, 1], up=.5, down=.02, glow=.1, fade=[640, 780]),
     ghost("turbo", 87.4, 89.45, [[87.4, 0], [89.45, 17.9]], [540, 430, .66], [540, 450, .78], come=[0, 60, .8], up=.5, down=.02, glow=.22),
