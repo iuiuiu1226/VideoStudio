@@ -1,24 +1,24 @@
-"""Cut the live film of 革命道中 (Aina The End, second opening of DAN DA DAN): lyrics and drawn scenes stand BEHIND the performers, who are cut out of the film with matte.py.
+"""Cut the live film of 革命道中 (Aina The End, second opening of DAN DA DAN) together with the song's official lyric film, whose big characters stand behind the drawn figures.
 
+The official film runs in time with the band. It comes in three ways: over the whole picture where the camera whips round to the audience (it is pushed in and out the way the camera turns),
+as a panel on top while the band goes on below it, or as a page of panels, one more on each beat. Where the band play to one another nothing is laid over them.
 SCALE=2 in the environment draws 2160x3840 (every length in the plan stays in pixels of 1080x1920); FONT_DIR: folder of the fonts named in words.py.
 usage: render.py plan.json OUT.mp4 [--range a,b | --stills t1,t2,...]      sound: render.py plan.json OUT.wav --sound
 plan.json: clips  {name: [film, people film of matte.py or null, film time that belongs to 0:00, first picture of the people film]}   30 fps
-           shots  [[out time, clip, {zoom, cx, cy, follow (0-1: how much it follows the singer's head)}], ...]    numbers, or [[out time, value], ...] for a move
-           head   file.npy of track_head.py: middle of the singer's head, parts of the picture
-           scene  drawn scenes behind the people  [{at, to, src: [file, start s, pace], fx, fy, zoom, op, low: [from, to] part of the height where it ends, fin, fout, tint}, ...]
-           over   the same, but over everything (hides what is under it); there the lettering lives: words [items as in words.py], "back" ones stand behind the drawn figures,
-                  which come from figures: a film of matte_drawn.py, or "light": all that is darker than a white ground
-           jp     [[from, to, text], ...]  the small line of the song under the band; a drawn scene covers it, the translation (zh) stays
-           dim    [[from, to, strength], ...]                a darker stage, not darker people
-           words, style, zh  see words.py                    logo  {at, file.png (alpha), y, width, sound_to ...} see logo()
-           wav, sound_to, end, fade_out, black (s of the fade to black)
+           shots  [[out time, clip, {zoom, cx, cy}], ...]    numbers, or [[out time, value], ...] for a move
+           drawn  [{at, to, play: [[out time, film, second of it, middle fx of the 9:16 window], ...] (each until the next), full: 1 whole picture, 0 panel, or [[time, 0-1], ...],
+                    come, go: "right" "left" (pushed that way) "top" "cut", slant (px), down: px the band moves down below the panel}, ...]
+           page   [{at, to, come, go, cells: [{at, play, box: [top, bottom], slant: [top, bottom], from: "left"/"right", hold: when it stops}, ...]}, ...]
+           words, style, jp, zh  see words.py       dim  [[from, to, strength], ...]   a darker stage, not darker people
+           logo   {file.png (alpha), at, y, width, alone, dark}: rises behind the people, then stays alone       wav, sound_to, end, fade_out, black (s of the fade to black)
 """
 import cv2, json, numpy as np, os, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import words
 from words import W, H, K, ease
 
-P = json.load(open(sys.argv[1], encoding="utf-8")); OUT = sys.argv[2]; MODE = sys.argv[3] if len(sys.argv) > 3 else ""; FPS = 30; END = P["end"]; words.STYLE.update(P["style"]); HEAD = np.load(P["head"]) if P.get("head") else None
+P = json.load(open(sys.argv[1], encoding="utf-8")); OUT = sys.argv[2]; MODE = sys.argv[3] if len(sys.argv) > 3 else ""; FPS = 30; END = P["end"]; words.STYLE.update(P["style"])
+TOP, LOW, RED, TEAL = 84, 672, np.float32([43, 0, 228]), np.float32([192, 255, 47]); XX, YY = np.arange(W, dtype=np.float32)[None] - W / 2, np.arange(H, dtype=np.float32)[:, None]; IN, GO = .2, .17
 
 
 class Clip:
@@ -30,7 +30,7 @@ class Clip:
         return s.f
 
 
-CL = {}; clip = lambda path: CL.setdefault(path, None) or CL.__setitem__(path, Clip(path)) or CL[path]
+CL = {}; clip = lambda path, who="": CL.setdefault((path, who), None) or CL.__setitem__((path, who), Clip(path)) or CL[path, who]
 
 
 def val(v, t):
@@ -42,73 +42,104 @@ def window(shape, z, x, y, w=W, h=H):
     fh, fw = shape[:2]; s = max(w / fw, h / fh) * z; return np.float64([[s, 0, -np.clip(x * fw - w / s / 2, 0, fw - w / s) * s], [0, s, -np.clip(y * fh - h / s / 2, 0, fh - h / s) * s]])
 
 
-def cut(f, M, w=W, h=H, flags=cv2.INTER_CUBIC):
-    s = M[0, 0]; f = cv2.GaussianBlur(f, (0, 0), .32 / s) if s < .7 else f; return cv2.warpAffine(f, M, (w, h), flags=flags, borderMode=cv2.BORDER_REFLECT)
+def cut(f, M, w=W, h=H):
+    s = M[0, 0]; f = cv2.GaussianBlur(f, (0, 0), .32 / s) if s < .7 else f; return cv2.warpAffine(f, M, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
 
 
-def shot(t): k = [i for i, s in enumerate(P["shots"]) if s[0] <= t + 1e-6][-1]; return P["shots"][k]
-
-
-def smooth(t, sig):
-    n = np.arange(len(HEAD)) / FPS; g = np.exp(-.5 * ((n - t) / sig) ** 2) * HEAD[:, 2]; g /= g.sum() + 1e-9; return g @ HEAD[:, 0], g @ HEAD[:, 1]
+shot = lambda t: P["shots"][[i for i, s in enumerate(P["shots"]) if s[0] <= t + 1e-6][-1]]
 
 
 def view(t):
     """(size of the film, matrix) of the shot at time t: film part -> picture."""
-    _, name, o = shot(t); base = P["clips"][name][2]; c = clip(P["clips"][name][0]); sh = (int(c.c.get(4)), int(c.c.get(3))); x, y = val(o.get("cx", .5), t), val(o.get("cy", .5), t); q = o.get("follow", 0)
-    if q: hx, hy = smooth(t + base, .6); x, y = x + (hx - x) * q + o.get("dx", 0), y + (hy - y) * q + o.get("dy", 0)
-    return sh, window(sh, val(o.get("zoom", 1), t), x, y)
+    _, name, o = shot(t); c = clip(P["clips"][name][0]); sh = (int(c.c.get(4)), int(c.c.get(3))); return sh, window(sh, val(o.get("zoom", 1), t), val(o.get("cx", .5), t), val(o.get("cy", .5), t))
 
 
-def head(t, sig):
-    """Where the singer's head is in the picture, px of 1080, calm."""
-    name = shot(t)[1]; sh, M = view(t); x, y = smooth(t + P["clips"][name][2], sig); p = M @ [x * sh[1], y * sh[0], 1]; return p[0] / K, p[1] / K
+def drawn(play, t, who, y0, y1, full):
+    """The drawn picture of time t, wide enough for the rows y0 to y1 of the picture."""
+    i = [i for i, p in enumerate(play) if p[0] <= t + 1e-6 or i == 0][-1]; at, film, sec, fx = play[i]; f = clip(film, who).at(round((sec + max(t - at, 0)) * FPS)); a, b = round(y0 * K), round(y1 * K)
+    return cut(f, window(f.shape, 1, .5 + (fx - .5) * full, .5, W, b - a), W, b - a).astype(np.float32), a, b
 
 
-def drawn(p, t, w=W, h=H, file=None):
-    f, st, pace = (p["src"] + [1])[:3]; f = file or f; u = t - p["at"]; u = min(u, p["hold"] - 1 / FPS) if "hold" in p else u; f = clip(f).at(round((st + u * pace) * FPS)); f = f[:, ::-1] if p.get("flip") else f; return cut(np.ascontiguousarray(f), window(f.shape, val(p.get("zoom", 1), t), val(p.get("fx", .5), t), val(p.get("fy", .5), t), w, h), w, h).astype(np.float32) * np.float32(p.get("tint", 1))
+def whip(T, px):
+    """The blur of a fast turn sideways."""
+    n = int(abs(px)) // 2 * 2 + 1; return T if n < 5 else cv2.blur(T, (n, 1), borderType=cv2.BORDER_REPLICATE)
 
 
-def scenes(T, L, t):
-    for p in L:
+def slope(edge, slant): return YY - (edge * K + slant * K * XX / (W / 2))
+
+
+def lines(T, d, a=1.):
+    """Below an edge: a black gutter with a red and a green streak in it, like the ones in the opening."""
+    for lo, hi, col in ((-1, 34, None), (9, 18, RED), (20, 27, TEAL)):
+        m = (np.clip(d - lo * K + .5, 0, 1) * np.clip(hi * K - d + .5, 0, 1) * a)[..., None]; T *= 1 - m
+        if col is not None: T += col * m
+
+
+def moves(p, t):
+    """(how far in, how far out) 0 to 1, fast first and slow last on the way in, the other way round on the way out."""
+    a = 1 if p.get("come") == "cut" else 1 - (1 - np.clip((t - p["at"] + 1 / FPS) / IN, 0, 1)) ** 3; b = 0 if p.get("go") == "cut" else np.clip((t - p["to"] + GO) / GO, 0, 1) ** 2; return float(a), float(b)
+
+
+def side(p, a, b):
+    """Sideways place of the drawn picture: 0 there, +-1 gone."""
+    x = 0
+    if p.get("come") in ("left", "right"): x = (1 - a) * (1 if p["come"] == "left" else -1)          # "left": it is pushed towards the left, so it comes from the right
+    if p.get("go") in ("left", "right") and b: x = b * (-1 if p["go"] == "left" else 1)
+    return x
+
+
+def lay(T, t):
+    for p in P.get("drawn", []) + P.get("page", []):
         if not p["at"] - 1e-6 <= t < p["to"] - 1e-6: continue
-        a = p.get("op", 1) * (ease((t - p["at"] + 1 / FPS) / p["fin"]) if p.get("fin") else 1) * (ease((p["to"] - t) / p["fout"]) if p.get("fout") else 1); f = drawn(p, t); m = np.float32(a)
-        if "low" in p: y = np.arange(H, dtype=np.float32) / H; m = (a * np.clip((p["low"][1] - y) / (p["low"][1] - p["low"][0]), 0, 1))[:, None, None].astype(np.float32)
-        if p.get("words"):
-            L_ = list(words.items([i for i in p["words"] if i["at"] - 1e-6 <= t < i["to"] - 1e-6], t, None)); g = f.copy()
-            for w in L_:
-                if w[0] == "back": words.put(g, *w[1:])
-            if p.get("figures"): b = np.clip((238 - f[..., 1]) / 24, 0, 1) if p["figures"] == "light" else np.clip((drawn({**p, "tint": 1}, t, file=p["figures"])[..., 0] - 30) / 190, 0, 1); g += (f - g) * b[..., None]
-            for w in L_:
-                if w[0] != "back": words.put(g, *w[1:])
-            f = g
-        T[:] = 255 - (255 - T) * (1 - f * m / 255) if p.get("mode") == "screen" else T + (f - T) * m
+        a, b = moves(p, t); x = side(p, a, b)
+        if "cells" in p:
+            G = T.copy()
+            for n, c in enumerate(p["cells"]):
+                if t < c["at"] - 1e-6: continue
+                y0, y1 = c["box"]; s0, s1 = c["slant"]; f, i, j = drawn(c["play"], min(t, c.get("hold", 1e9) - 1 / FPS), f"{p['at']}/{n}", max(y0 - abs(s0), 0), min(y1 + abs(s1), 1920), c.get("full", 0)); e = np.exp(-(t - c["at"]) * FPS / 1.5) * (0 if n == 0 and p.get("come") in ("left", "right") else 1); sx = (1 if c.get("from") == "right" else -1) * e * W; f = cv2.warpAffine(f, np.float32([[1, 0, sx], [0, 1, 0]]), (W, j - i), borderMode=cv2.BORDER_CONSTANT); on = np.roll(np.ones(W, np.float32), 0) * ((np.arange(W) >= sx) if sx > 0 else (np.arange(W) < W + sx)); m = np.clip(slope(y0, s0)[i:j] + .5, 0, 1) * np.clip(-slope(y1, s1)[i:j] + .5, 0, 1) * on; r = G[i:j]; r += (whip(f, sx * .1) - r) * m[..., None]
+                if y1 < 1900: lines(G, slope(y1, s1))
+        else:
+            q = val(p.get("full", 1), t); y0, y1 = TOP * (1 - q), LOW + (1920 - LOW) * q; sl = p.get("slant", 26) * (1 - q); off = 0
+            if p.get("come") == "top": off -= (1 - a) * (y1 + 90)
+            if p.get("go") == "top": off -= b * (y1 + 90)
+            top, low = max(y0 - 8, 0), min(y1 + abs(sl) + 2, 1920); f, i, j = drawn(p["play"], t, f"{p['at']}", top, low, q); G = T.copy(); s = round(off * K); G[:max(j + s, 0)] = 0; k0, k1 = max(i + s, 0), max(j + s, 0)
+            if k1 > k0: G[k0:k1] = f[k0 - i - s:]
+            d = slope(y1 + off, sl); m = np.clip(d + .5, 0, 1)[..., None]; G += (T - G) * m
+            if q < .985: lines(G, d)
+        if x: n = round(x * W); M = np.zeros_like(T); (M.__setitem__((slice(None), slice(n, None)), G[:, :W - n]), M.__setitem__((slice(None), slice(0, n)), T[:, W - n:])) if n > 0 else (M.__setitem__((slice(None), slice(0, W + n)), G[:, -n:]), M.__setitem__((slice(None), slice(W + n, None)), T[:, :-n])); a2, b2 = moves(p, t - 1 / FPS); G = whip(M, (x - side(p, a2, b2)) * W * .55)
+        T[:] = G
 
 
-def logo(T, a, o, t):
+def down(t):
+    """How far the band stands lower because a panel is above it."""
+    y = 0
+    for p in P.get("drawn", []):
+        if p["at"] - 1e-6 <= t < p["to"] - 1e-6 and p.get("down"): a, b = moves(p, t); y = p["down"] * (a if p.get("come") == "top" else 1) * (1 - b if p.get("go") == "top" else 1) * (1 - val(p.get("full", 1), t) if p.get("come") != "top" else 1)
+    return y
+
+
+def logo(T, o, t):
     """The anime's title rises behind the people; then they and the room go dark and it stays alone."""
-    if t < o["at"] - 1e-6: return T
     im = CL.setdefault("logo", None)
     if im is None: g = cv2.imread(o["file"], -1).astype(np.float32); s = o["width"] * K / g.shape[1]; g = cv2.resize(g, None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC); g[..., :3] *= g[..., 3:] / 255; g[..., 3] /= 255; im = CL["logo"] = np.clip(cv2.copyMakeBorder(g, 80, 80, 80, 80, cv2.BORDER_CONSTANT), 0, 255)
-    u = t - o["at"]; e = np.exp(-u / .16); up = 1 - ease(u / o.get("rise", .5)); room = 1 - ease((t - o["alone"]) / o.get("dark", .8)); return im, W / 2, (o["y"] + 620 * up * up) * K, 1 + .012 * u, room
+    u = t - o["at"]; up = 1 - ease(u / o.get("rise", .5)); room = 1 - ease((t - o["alone"]) / o.get("dark", .8)); return im, W / 2, (o["y"] + 620 * up * up) * K, 1 + .012 * u, room
 
 
 def picture(t):
-    _, name, o = shot(t); film, people, base = P["clips"][name][:3]; first = (P["clips"][name] + [0])[3]; n = round((t + base) * FPS); sh, M = view(t); f = cut(clip(film).at(n), M).astype(np.float32); act = [i for i in P["words"] if i["at"] - 1e-6 <= t < i["to"] - 1e-6]; W_ = list(words.items(act, t, head)); back = [w for w in W_ if w[0] == "back"]; front = [w for w in W_ if w[0] != "back"]; dim = 1.
+    _, name, o = shot(t); film, people, base, first = (P["clips"][name] + [0])[:4]; n = round((t + base) * FPS); sh, M = view(t); M = M.copy(); M[1, 2] += down(t) * K; f = cut(clip(film).at(n), M).astype(np.float32); W_ = list(words.items([i for i in P["words"] if i["at"] - 1e-6 <= t < i["to"] - 1e-6], t, None)); back = [w for w in W_ if w[0] == "back"]; dim = 1.
     for a, b, s in P.get("dim", []):
         if a <= t < b: dim *= 1 - s * ease((t - a) / .2) * ease((b - t) / .25)
-    sc = [p for p in P.get("scene", []) if p["at"] - 1e-6 <= t < p["to"] - 1e-6]; L = P.get("logo"); big = L and t >= L["at"] - 1e-6; T = f
-    if people and (back or sc or dim < 1 or big):
-        m = clip(people).at(n - first)[..., 0]; q = sh[1] / m.shape[1]; Q = M.copy(); Q[:, :2] *= q; m = cv2.warpAffine(m, Q, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32); m = np.clip((m - 16) / 219, 0, 1); m = np.clip((m - .12) / .72, 0, 1)[..., None]; T = f * dim
-        scenes(T, sc, t)
-        if big: g, x, y, s, room = logo(T, m, L, t); T *= room ** .5; words.put(T, g, x, y, s); T = T + (f * room - T) * (m * room)
+    L = P.get("logo"); big = L and t >= L["at"] - 1e-6; T = f
+    if people and (back or dim < 1 or big):
+        m = clip(people).at(n - first)[..., 0]; q = sh[1] / m.shape[1]; Q = M.copy(); Q[:, :2] *= q; m = cv2.warpAffine(m, Q, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32); m = np.clip((np.clip((m - 16) / 219, 0, 1) - .12) / .72, 0, 1)[..., None]; T = f * dim
+        if big: g, x, y, s, room = logo(T, L, t); T *= room ** .5; words.put(T, g, x, y, s); T = T + (f * room - T) * (m * room)
         else:
             for w in back: words.put(T, *w[1:])
             T += (f - T) * m
-    for w in front: words.put(T, *w[1:])
-    words.zh(T, P.get("jp", []), t, 1386, 58, "jp"); scenes(T, P.get("over", []), t); act = [i for i in P.get("top", []) if i["at"] - 1e-6 <= t < i["to"] - 1e-6]
-    for w in words.items(act, t, head): words.put(T, *w[1:])
-    words.zh(T, P["zh"], t); d = P.get("black", 0)
+    lay(T, t)
+    for w in W_:
+        if w[0] != "back": words.put(T, *w[1:])
+    words.zh(T, P.get("jp", []), t, 1386, 58, "jp"); words.zh(T, P["zh"], t); d = P.get("black", 0)
     if t >= END - d: T *= ease((END - 1 / FPS - t) / d)
     return np.clip(T + .5, 0, 255).astype(np.uint8)
 
