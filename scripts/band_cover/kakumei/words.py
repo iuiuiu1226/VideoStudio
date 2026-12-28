@@ -110,6 +110,16 @@ def items(L, t, head):
             yield i.get("layer", "back"), glyph(ch, size, st), (ox + cx + (x - cx) * g + dx * u + ax) * K, (oy + cy + (y - cy) * g + dy * u + ay) * K, sc * g, turn + at_, a * (1 - q) * i.get("op", 1), sq
 
 
+def lifted(T, L, t, y, size, style="zh"):
+    """A spoken line [from, to, text, from when it is sucked up]: its characters fly up to the saucer one after the other."""
+    for a, b, text, up in L:
+        if up is None or t < up: zh(T, [[a, b if up is None else 1e9, text]], t, y, size, style); continue
+        own = text.isascii(); w = [font(STYLE[style]["face"], size * 4).getlength(c) / 4 if own else size * 1.08 for c in text]; N = len(text)
+        for n, ch in enumerate(text):
+            v = np.clip((t - up - .2 * abs(n - (N - 1) / 2) / (N / 2)) / .42, 0, 1); x = 540 - sum(w) / 2 + sum(w[:n]) + w[n] / 2; e = v ** 2.2
+            if ch != " " and v < 1: put(T, glyph(ch, size, style), (x + (540 - x) * e) * K, (y + (230 - y) * e) * K, 1 - .6 * e, (40 if n % 2 else -40) * e, 1 - ease((v - .8) / .2))
+
+
 def zh(T, L, t, y=1468, size=46, style="zh"):
     """A small line (the translation, or the words of the song above it), always in the same place."""
     for a, b, text in L:

@@ -3,7 +3,7 @@ WORK_FOLDER/lyr.txt: "Japanese|Chinese", one line of the song each, word for wor
 WORK_FOLDER/an3/NAME.mp4: parts of the official lyric film, NAME's first picture belonging to second T0[NAME] of the band's film (the two run at the same speed)."""
 import json, math, sys
 
-D, OUT = sys.argv[1], sys.argv[2]; END = 108.9
+D, OUT = sys.argv[1], sys.argv[2]; END = 109.4
 STYLE = {**{f"dan{i}": dict(face="pop", fill=[a, b], line=["#ffffff", 6], line2=["#16061c", 13]) for i, a, b in ((1, "#ff9ad8", "#ff2f9e"), (2, "#d9ff7a", "#31d04a"), (3, "#a8f1ff", "#1fa3ff"))}, "zh": dict(face="zh", fill="#ffffff", line=["#120a1c", 4], shade=.8), "jp": dict(face="pop", fill="#ffffff", line=["#120a1c", 5], shade=.8), "small": dict(face="small", fill="#ffffff", line=["#120a1c", 3], shade=.8), "title": dict(face="mincho", fill="#ffffff", line=["#ff2f9e", 8], line2=["#22001a", 13], glow=["#ff2f9e", 22, .8])}
 row = lambda text, x, y, size, gap, st: [[c, round(x + (i - (len(text) - 1) / 2) * size * gap), y, size, 0, 0, st] for i, c in enumerate(text) if c != " "]
 # ---------------------------------------------------------------- when each line of the song begins and ends
@@ -21,26 +21,30 @@ def at(n, *cuts): return [[t, film(n), round(t - T0[n], 3), fx] for t, fx in cut
 def of(t, n, sec, fx=.5): return [t, film(n), round(sec - T0[n], 3), fx]          # a scene taken from elsewhere in the song: on second t begins what belongs to second sec
 panel = lambda a, b, play, come="top", go="top", slant=26, down=210, **k: dict(at=a, to=b, play=play, full=k.pop("full", 0), come=come, go=go, slant=slant, down=down, **k); whole = lambda a, b, play, come="left", go="right", **k: dict(at=a, to=b, play=play, full=1, come=come, go=go, **k)
 DRAWN = [
-    panel(12.667, 14.47, at("break2", (12.667, .5)), "cut", "top", -26, full=[[12.667, 1], [12.9, 0]]),
     panel(16.4, 17.95, at("break3", (16.4, .5))),
-    panel(24.8, 26.55, at("all", (24.4, .5)), slant=-26),
     panel(30.0, 33.35, at("heart", (29.9, .5), (31.7, .62), (32.667, .47)), "top", "right", full=[[31.62, 0], [31.85, 1]]),
     whole(43.07, 44.0, at("eye", (43.03, .42), (43.567, .17)), "cut", "right"),
-    panel(48.72, 52.7, at("stay", (48.733, .5)) + [of(51.25, "torii", 90.334), of(51.95, "torii", 91.5)]),
     panel(59.0, 61.8, at("sent", (59.0, .5), (59.6, .47), (60.967, .5)), slant=-26),
-    panel(64.93, 68.75, at("two", (64.333, .32), (65.8, .56), (66.9, .5)), "left", "top", full=[[66.8, 1], [67.05, 0]]),
     panel(80.95, 82.42, at("roar", (80.7, .5)), slant=-26),
-    panel(87.55, 88.75, at("last", (87.567, .5))),
     panel(97.5, 101.15, at("end", (97.167, .5), (99.8, .52), (100.567, .5)), "top", "left", -26, full=[[99.8, 0], [100.05, 1]])]
+# ---------------------------------------------------------------- figures in the room, behind the band: each time bigger and stranger, and the saucer once the song is sung
+def ghost(name, a, b, frames, place, place2, **k): return dict(at=a, to=b, dir=f"{D}/gh/{name}", frames=frames, blend=0, place=place, place2=place2, **{"from": k.pop("come", [0, 380, .85]), **({"track": f"{D}/tr/{k.pop('track')}.json"} if "track" in k else {"film": 0}), **k})
+GHOSTS = [
+    ghost("okg", 12.85, 14.45, [[12.85, 0], [14.2, 15], [15, 15]], [585, 612, .52], [585, 606, .54], up=.32, down=.2, burst=.15, fade=[780, 930], track="okg"),
+    ghost("spi", 24.8, 26.35, [[24.8, 2], [25.7, 8], [27, 8]], [560, 560, .75], [560, 552, .8], up=.3, down=.2, burst=.15, fade=[800, 1010], track="spi"),
+    ghost("momo", 50.3, 52.45, [[50.3, 2], [51.9, 27], [53, 27]], [561, 605, 1.12], [566, 590, 1.2], come=[0, 420, .8], up=.4, down=.22, burst=.25, glow=.3, fade=[880, 1180], track="momo"),
+    ghost("mask", 66.75, 69.4, [[66.75, 0], [67.45, 1.9], [67.5, 3], [67.75, 5.9], [67.8, 6], [68.9, 10.4], [70, 10.4]], [560, 372, .62], [560, 384, .64], come=[0, -560, 1], up=.5, down=.02, glow=.1, fade=[640, 780]),
+    ghost("turbo", 87.4, 89.45, [[87.4, 0], [89.45, 17.9]], [540, 430, .66], [540, 450, .78], come=[0, 60, .8], up=.5, down=.02, glow=.22),
+    *[ghost("ufo", a, b, [[101.55, 0], [106.9, 15]], [405, 540, .9], [395, 546, .92], come=[60, -420, 1], up=up, down=.02, glow=.12, ray=dict(x=540, y=130, width=[300, 1000], low=1560, at=102.0, grow=[105.9, 106.9])) for a, b, up in ((101.55, 103.0, .42), (104.25, 106.97, .02))]]
 cell = lambda a, play, box, slant, side, **k: {"at": a, "play": play, "box": box, "slant": slant, "from": side, **k}
 push = lambda *z, cx, cy: dict(zoom=[list(v) for v in z], cx=cx, cy=cy)          # a slow move towards the players and back
 PAGE = [
     dict(at=11.367, to=12.667, come="cut", go="cut", cells=[cell(11.367, at("break2", (11.434, .5)), [0, 624], [0, 26], "right", hold=11.7), cell(11.7, at("break2", (11.834, .5)), [648, 1270], [26, -26], "left", hold=12.0), cell(12.0, at("break2", (12.034, .5)), [1294, 1920], [-26, 0], "right", hold=12.17), cell(12.267, at("break2", (12.3, .55)), [0, 1920], [0, 0], "left", full=1)]),
     dict(at=70.8, to=72.5, come="cut", go="right", cells=[cell(70.8, at("hot", (70.933, .5)), [0, 624], [0, 26], "right"), cell(71.1, at("hot", (71.1, .5)), [648, 1270], [26, -26], "left"), cell(71.45, at("hot", (71.5, .5)), [1294, 1920], [-26, 0], "right"), cell(71.93, at("hot", (71.934, .5)), [0, 1920], [0, 0], "left", full=1)]),
     dict(at=84.37, to=85.68, come="cut", go="left", cells=[cell(84.37, at("guard", (84.367, .5)), [648, 1920], [26, 0], "right", full=1), cell(84.97, at("guard", (84.97, .5)), [0, 624], [0, 26], "left")])]
-for c, end in ((PAGE[1]["cells"][0], 71.067), (PAGE[1]["cells"][1], 71.434), (PAGE[1]["cells"][2], 71.9), (PAGE[1]["cells"][3], 72.56), (PAGE[2]["cells"][0], 84.767), (PAGE[2]["cells"][1], 85.63)): c["hold"] = end
-A = [D + "/w/A.mp4"]; plan = dict(clips={"A": A + [None, 0], "A0": A + [D + "/w/m/A0.mp4", 0, 0], "A7": A + [D + "/w/m/A7.mp4", 0, 2828], "B": [D + "/w/B.mp4", None, -.0602], "C": [D + "/w/C.mp4", None, .2144]}, style=STYLE, words=WORDS, jp=JP, zh=ZH, say=[[105.05, 106.75, "主唱：好想吃宵夜喔", "I could really go for a late-night snack..."]], drawn=DRAWN, page=PAGE,
-            shots=[[0, "A0", {}], [2.2, "A0", push([6.0, 1], [6.4, 1.3], [7.05, 1.36], [7.35, 1], cx=.66, cy=.62)], [7.5, "A", {}], [19.2, "A", push([19.2, 1], [21.6, 1.1], [22.2, 1.1], [23.4, 1], cx=.56, cy=.38)], [23.5, "A", {}], [35.0, "A", push([35.0, 1], [38.0, 1.16], [39.6, 1.16], [41.5, 1], cx=.46, cy=.47)], [41.6, "A", {}], [69.4, "B", {"zoom": 1.08, "cx": .6, "cy": .62}], [72.0, "A", {}],
-                   [76.4, "A", push([76.4, 1], [78.8, 1.14], [79.4, 1.14], [80.9, 1], cx=.42, cy=.5)], [82.4, "A", push([82.4, 1], [84.4, 1.18], cx=[[82.4, .5], [84.3, .3]], cy=.5)], [85.3, "A", {}], [87.23, "C", {"zoom": [[87.23, 1.78], [89.45, 1.88]], "cx": .37, "cy": .57}], [89.45, "A", {}], [101.2, "A7", {}]], dim=[[0, 2.2, .3]],
-            logo=dict(file=D + "/an/logo.png", at=103.6, y=560, width=860, alone=106.55, dark=.9), wav=D + "/a/f.wav", sound_to=107.6, fade_out=.8, end=END, black=.5)
+for c, end in ((PAGE[0]["cells"][3], 12.6), (PAGE[1]["cells"][0], 71.067), (PAGE[1]["cells"][1], 71.434), (PAGE[1]["cells"][2], 71.9), (PAGE[1]["cells"][3], 72.56), (PAGE[2]["cells"][0], 84.767), (PAGE[2]["cells"][1], 85.63)): c["hold"] = end
+A = [D + "/w/A.mp4"]; plan = dict(clips={"A": A + [D + "/w/Am.mp4", 0, 0], "A0": A + [D + "/w/m/A0.mp4", 0, 0], "A7": A + [D + "/w/m/A7.mp4", 0, 2828], "B": [D + "/w/B.mp4", None, -.0602], "C": [D + "/w/C.mp4", D + "/w/Cm2.mp4", .2144, 2620], "C1": [D + "/w/C.mp4", D + "/w/Cwm.mp4", .2144, 2002], "C2": [D + "/w/C.mp4", D + "/w/Cem.mp4", .2144, 3037], "C3": [D + "/w/C.mp4", D + "/w/Cem.mp4", -.18, 3037]}, style=STYLE, words=WORDS, jp=JP, zh=ZH, say=[[105.05, 106.75, "主唱：好想吃宵夜喔", "I could really go for a late-night snack...", 106.2]], ghosts=GHOSTS, swallow=[106.45, 106.95, 107.5], drawn=DRAWN, page=PAGE,
+            shots=[[0, "A0", {}], [2.2, "A0", push([6.0, 1], [6.4, 1.3], [7.05, 1.36], [7.35, 1], cx=.66, cy=.62)], [7.5, "A", {}], [19.2, "A", push([19.2, 1], [21.6, 1.1], [22.2, 1.1], [23.4, 1], cx=.56, cy=.38)], [23.5, "A", {}], [35.0, "A", push([35.0, 1], [38.0, 1.16], [39.6, 1.16], [41.5, 1], cx=.46, cy=.47)], [41.6, "A", {}], [66.6, "C1", {"zoom": [[66.6, 1.78], [69.4, 1.86]], "cx": .37, "cy": .57}], [69.4, "B", {"zoom": 1.08, "cx": .6, "cy": .62}], [72.0, "A", {}],
+                   [76.4, "A", push([76.4, 1], [78.8, 1.14], [79.4, 1.14], [80.9, 1], cx=.42, cy=.5)], [82.4, "A", push([82.4, 1], [84.4, 1.18], cx=[[82.4, .5], [84.3, .3]], cy=.5)], [85.3, "A", {}], [87.23, "C", {"zoom": [[87.23, 1.78], [89.45, 1.88]], "cx": .37, "cy": .57}], [89.45, "A", {}], [101.15, "C2", {"zoom": [[101.15, 1.95], [103, 2.0]], "cx": .405, "cy": .52}], [103.0, "A7", {}], [104.25, "C3", {"zoom": [[104.25, 2.0], [106.95, 2.1]], "cx": .405, "cy": .52}]], dim=[[0, 2.2, .3], *[[g["at"], g["to"] + (.1 if g["down"] > .1 else .3), .38] for g in GHOSTS[:5]], [101.55, 103.3, .3], [104.0, 107.3, .3]],
+            logo=dict(file=D + "/an/logo.png", at=106.96, y=560, width=860, alone=106.9, dark=.05, rise=0), wav=D + "/a/f.wav", sound_to=107.6, fade_out=.8, end=END, black=.5)
 json.dump(plan, open(OUT, "w"), ensure_ascii=False); print(len(DRAWN) + len(PAGE), "drawn scenes,", round(sum(o["to"] - o["at"] for o in DRAWN + PAGE), 1), "s;", len(ZH), "lines")
