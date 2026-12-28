@@ -11,6 +11,7 @@ plan.json: clips  {name: [film, people film of matte.py or null, film time that 
            page   [{at, to, come, go, cells: [{at, play, box: [top, bottom], slant: [top, bottom], from: "left"/"right", hold: when it stops}, ...]}, ...]
            words, style, jp, zh  see words.py       say  [[from, to, Chinese, English(, sucked up from)], ...]   spoken, not sung       dim  [[from, to, strength], ...]   a darker stage, not darker people
            ghosts  see ghosts.py: figures of the anime in the room, behind the people
+           stage   [from, to, x0, y0, x1, y1]: here the mask takes a piece of the stage for a person (parts of the film's width and height)
            logo   {file.png (alpha), at, y, width, alone, dark}: rises behind the people, then stays alone (with "space": in space, see space.py)       wav, sound_to, end, fade_out, black (s of the fade to black)
 """
 import cv2, json, numpy as np, os, subprocess, sys
@@ -133,7 +134,10 @@ def picture(t):
     L = P.get("logo"); big = L and t >= L["at"] - 1e-6; T = f
     near = any(g["at"] - 1e-6 <= t < g["to"] - 1e-6 for g in P.get("ghosts", []))
     if people and (back or dim < 1 or big or near):
-        m = clip(people).at(n - first)[..., 0]; q = sh[1] / m.shape[1]; Q = M.copy(); Q[:, :2] *= q; m = cv2.warpAffine(m, Q, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32); m = np.clip((np.clip((m - 16) / 219, 0, 1) - .12) / .72, 0, 1)[..., None]; T = f * dim
+        m = clip(people).at(n - first)[..., 0].copy(); q = sh[1] / m.shape[1]
+        for at, to, x0, y0, x1, y1 in P.get("stage", []):
+            if at - 1e-6 <= t < to - 1e-6: h_, w_ = m.shape; m[round(y0 * h_):round(y1 * h_), round(x0 * w_):round(x1 * w_)] = 0
+        Q = M.copy(); Q[:, :2] *= q; m = cv2.warpAffine(m, Q, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32); m = np.clip((np.clip((m - 16) / 219, 0, 1) - .12) / .72, 0, 1)[..., None]; T = f * dim
         if big: g, x, y, s, room = logo(T, L, t); T *= room ** .5; "space" in L and space.lay(T, L["space"], t - L["at"], K); words.put(T, g, x, y, s); T = T + (f * room - T) * (m * room)
         else:
             ghosts.lay(T, P, t, n, M, K)

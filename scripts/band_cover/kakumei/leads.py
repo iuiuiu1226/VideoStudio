@@ -1,25 +1,11 @@
-"""Okarun and the Evil Eye in their changed looks, for ghosts.py, and the tools momo.py and aira.py share.      usage: leads.py WORK_FOLDER okarun evil
-okarun  an4/ok5: drawings of the opening cut out with BiRefNet; what the mask took from the background goes by its colour, dark strands inside the hair stay
-evil    an4/ev5: an official still cut out the same way; the crown the picture cuts off is drawn on, hair and earrings sway, the third eye beats"""
+"""The Evil Eye for ghosts.py, and the tools momo.py, okarun.py and aira.py share.      usage: leads.py WORK_FOLDER
+an4/ev5: an official still cut out with BiRefNet; the crown the picture cuts off is drawn on, hair and earrings sway, the third eye beats"""
 import cv2,numpy as np,os,sys
 sm=lambda v,a,b:(lambda x:x*x*(3-2*x))(np.clip((v-a)/(b-a),0,1)); blur=lambda v,s:cv2.GaussianBlur(v,(0,0),s)
 def comp(m,least,t=.4): n,L,st,_=cv2.connectedComponentsWithStats((m>t).astype(np.uint8)); ok=np.isin(L,[i for i in range(1,n) if st[i,4]>=least]); return m*cv2.dilate(ok.astype(np.uint8),np.ones((5,5)))
 def largest(m,t=.4): n,L,st,_=cv2.connectedComponentsWithStats((m>t).astype(np.uint8)); return m*cv2.dilate((L==1+int(np.argmax(st[1:,4]))).astype(np.uint8),np.ones((5,5)))
 def ell(k): return cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(k,k))
 def save(d,n,c,a,g): os.makedirs("gh/"+d,exist_ok=True); cv2.imwrite(f"gh/{d}/c_{n:03d}.png",(np.clip(np.dstack([c*a[...,None],a]),0,1)*255+.5).astype(np.uint8)); cv2.imwrite(f"gh/{d}/g_{n:03d}.png",(np.clip(g,0,1)*255+.5).astype(np.uint8))
-
-
-def hairarea(n,sh):  # inside of the hair, where its dark strands have the colour of the background
-    L,R=((240,240,247,262,285),(515,512,503,482,470)) if n<2 else ((242,242,247,262,285),(512,512,505,482,470)) if n==2 else ((215,226,250,272,290),(530,530,515,488,470)) if n==3 else ((210,222,236,262,290),(522,526,512,482,470)); y=(0,60,105,140,172) if n!=2 else (0,70,115,150,182); P=[*zip(L,y),*list(zip(R,y))[::-1]]; z=np.zeros(sh,np.uint8); cv2.fillPoly(z,[np.int32(np.float32(P)*sh[1]/765)],1); return z>0
-def okarun(n):
-    f=cv2.imread(f"an4/ok5/f_{n:03d}.png").astype(np.float32)/255; m=cv2.imread(f"an4/ok5/m_{n:03d}.png",0).astype(np.float32)/255; g=blur(f,1.6); r=g[...,1]/np.maximum(g[...,0],.04); core=(((r>.33)&(g[...,1]>.03))|(g[...,2]>np.maximum(.2,g[...,0]*.95)))&(m>.5); core=cv2.morphologyEx(core.astype(np.uint8),cv2.MORPH_OPEN,ell(5)); core=cv2.morphologyEx(cv2.copyMakeBorder(core,60,60,60,60,cv2.BORDER_REPLICATE),cv2.MORPH_CLOSE,ell(41))[60:-60,60:-60]; core=largest(core.astype(np.float32)); core=(core>.5).astype(np.uint8); core|=(hairarea(n,m.shape)&(m>.4)).astype(np.uint8); core=cv2.dilate(core,ell(5)); return f,np.minimum(blur(cv2.erode(m,np.ones((3,3))),.8),blur(core.astype(np.float32),1.6))
-def shine(N=6):
-    """Okarun's drawings with the shine round them, all heads three quarters of the way to the same place (the fourth drawing lacks an arm)."""
-    for n in range(N):
-        f,m=okarun(n); q=2136/765; ex,ey=((372,243),(372,243),(380,255),(0,0),(385,242),(385,242))[n]; A=np.float32([[1,0,(372-ex)*q*.75],[0,1,(243-ey)*q*.75]])
-        f,m=[cv2.warpAffine(v,A,v.shape[1::-1],flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE) for v in (f,m)]; m=np.clip(m,0,1); rim=np.float32([.62,.16,.72])
-        g=(blur((m>.5).astype(np.float32),26)[...,None]*rim+blur(m*0,40)[...,None]*rim*.9)*(1-m[...,None])+blur(sm(f[...,2]-f[...,1],.55,.8)*m,16)[...,None]*np.float32([.1,.08,1.])*.6
-        fade=1-sm(np.arange(m.shape[0],dtype=np.float32)/m.shape[0],.97,1)[:,None]; save("ok5",n,np.clip(f*np.float32([1.16,1.22,1.24]),0,1),m*fade,g*fade[...,None])
 
 
 def evil(count=33,fps=15):
@@ -40,4 +26,4 @@ def evil(count=33,fps=15):
 
 if __name__=="__main__":
     os.chdir(sys.argv[1])
-    for a in sys.argv[2:]: {"okarun":shine,"evil":evil}[a](); print(a)
+    evil()

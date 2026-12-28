@@ -1,34 +1,24 @@
-"""Aira changed, diving down with her long hair behind her, for ghosts.py.      usage: aira.py WORK_FOLDER   (an/ai2_src.jpg -> gh/aira2)
-An official still, 2001 px wide, all in orange light: head and hair only, back in her own colours. The hair is cut by the top of the still: keep that edge above the picture."""
-import cv2,numpy as np,os,sys
+"""Aira changed, half length, for ghosts.py.      usage: aira.py WORK_FOLDER   (src1/ai5_up.png -> gh/aira3)
+The official character art (x 60-1180, y 20-1010), first drawn four times larger by enlarge.py. The long hair waves the more the further it is from her head, the eye glows; her hand on the hip stays below the fade."""
+import cv2,numpy as np,os,sys,heapq
 from multiprocessing import Pool
-from leads import sm,blur,ell,largest,save
+from leads import sm,blur,ell,save
 if __name__=="__main__": os.chdir(sys.argv[1])
-OUT=[(330,-5),(400,38),(530,120),(640,187),(760,264),(880,337),(990,403),(978,440),(970,500),(980,560),(998,610),(1022,648),(1050,640),(1075,646),(1098,652),(1085,625),(1062,600),(1045,578),(1052,560),(1075,565),(1105,585),(1140,601),(1170,580),(1200,545),(1222,540),(1250,535),(1252,570),(1240,600),(1215,625),(1200,642),(1203,700),(1209,714),(1232,670),(1262,592),(1268,530),(1254,480),(1262,412),(1277,383),(1292,322),(1400,326),(1480,313),(1530,272),(1553,205),(1568,98),(1540,165),(1480,242),(1430,266),(1380,262),(1318,224),(1318,100),(1300,-5)]
-FPS,N=30,81; PX,PY=60,60
-def base():
-    f=cv2.imread("an/ai2_src.jpg"); f[:26,:]=f[:26,:]; H,W=f.shape[:2]; hole=np.zeros((H,W),np.uint8); cv2.ellipse(hole,(1006,62),(44,52),20,0,360,255,-1); cv2.ellipse(hole,(1144,0),(28,24),0,0,360,255,-1); cv2.ellipse(hole,(1066,47),(9,9),0,0,360,255,-1); f=cv2.inpaint(f,hole,7,cv2.INPAINT_TELEA)
-    raw=f.copy(); soft=cv2.bilateralFilter(cv2.bilateralFilter(cv2.medianBlur(f,5),11,38,7),11,30,7); hz=np.zeros((H,W),np.uint8); cv2.fillPoly(hz,[np.int32([(200,-5),(1660,-5),(1660,330),(1290,330),(1262,365),(1180,372),(1175,440),(1080,350),(1045,350),(1005,408),(860,360)])],255); hz=blur(hz.astype(np.float32)/255,4)[...,None]; f=(soft*hz+cv2.bilateralFilter(raw,5,18,3)*(1-hz)).astype(np.uint8)
-    z=np.zeros((H,W),np.uint8); cv2.fillPoly(z,[np.int32(OUT)],1); inn=cv2.erode(z,ell(11),borderValue=1); out=cv2.dilate(z,ell(13)); t=np.full((H,W),0,np.uint8); t[out>0]=2; t[z>0]=3; t[inn>0]=1
-    R=np.zeros((H,W),np.float32); D=np.zeros((H,W),np.float32); s=140; g=cv2.bilateralFilter(f,7,30,5)
-    for y in range(0,760,s//2):
-        for x in range(240,1640,s//2):
-            Y,X=slice(y,min(y+s,H)),slice(x,min(x+s,W)); q=t[Y,X].copy()
-            if not ((q==2)|(q==3)).any(): r=(q==1).astype(np.float32)
-            elif (q==1).sum()<30 or (q==0).sum()<30: r=((q==1)|(q==3)).astype(np.float32)
-            else: cv2.grabCut(g[Y,X].copy(),q,None,np.zeros((1,65)),np.zeros((1,65)),4,cv2.GC_INIT_WITH_MASK); r=((q==1)|(q==3)).astype(np.float32)
-            w=np.outer(np.hanning(r.shape[0]+2)[1:-1],np.hanning(r.shape[1]+2)[1:-1]).astype(np.float32)+1e-3; R[Y,X]+=r*w; D[Y,X]+=w
-    m=(R/np.maximum(D,1e-6)>.5).astype(np.uint8); m=cv2.morphologyEx(m,cv2.MORPH_OPEN,ell(3)); m=cv2.morphologyEx(cv2.copyMakeBorder(m,20,20,20,20,cv2.BORDER_REPLICATE),cv2.MORPH_CLOSE,ell(5))[20:-20,20:-20]; m=largest(m.astype(np.float32)); even=sm(blur(cv2.copyMakeBorder(m,40,40,40,40,cv2.BORDER_REPLICATE),4.5)[40:-40,40:-40],.36,.64); thin=sm(blur(m,1.6),.25,.75); m=even*hz[...,0]+thin*(1-hz[...,0])
-    v=f.astype(np.float32)/255; b,gr,r=v[...,0],v[...,1],v[...,2]; skin=sm(gr-b*.2,.36,.6); hair=sm(r-gr,.35,.55)*(1-skin)
-    pale=np.stack([gr*1.12,gr*1.04,gr*1.10],-1); pink=np.stack([r*.44+b*.25,r*.07+b*.12,r*.86+b*.06],-1); dark=np.stack([r*.36,r*.16,r*.34],-1); c=pale*skin[...,None]+pink*hair[...,None]+dark*(1-skin-hair)[...,None]
-    return np.clip(c,0,1)[:740,280:1620],m[:740,280:1620]
-F,M=base(); F=cv2.copyMakeBorder(F,PY,40,PX,PX,cv2.BORDER_REPLICATE); M=cv2.copyMakeBorder(M,PY,40,PX,PX,cv2.BORDER_REPLICATE); M[-40:]=0; M[:,:PX]=0; M[:,-PX:]=0
-H,W=M.shape; Y,X=np.mgrid[:H,:W].astype(np.float32); u=lambda x:x-280+PX; w=lambda y:y+PY
+K=2.2; X0,Y0,X1,Y1=60,150,1180,930; PAD=70; FPS,N=30,81
+im=cv2.imread("src1/ai5_up.png",-1); im=im[(Y0-20)*4:(Y1-20)*4,(X0-60)*4:(X1-60)*4]; im=im.astype(np.float32)/255; im[...,:3]*=im[...,3:]; im=cv2.resize(im,(int((X1-X0)*K),int((Y1-Y0)*K)),interpolation=cv2.INTER_AREA); im=cv2.copyMakeBorder(im,0,0,PAD,PAD,cv2.BORDER_CONSTANT); a=im[...,3]; c=im[...,:3]; H,W=a.shape; Y,X=np.mgrid[:H,:W].astype(np.float32); u=lambda x:(x-X0)*K+PAD; w=lambda y:(y-Y0)*K
+pink=((c[...,2]-c[...,1]>.3)&(c[...,2]-c[...,0]>.12)&(a>.5)).astype(np.float32); bow=np.zeros((H,W),np.uint8); cv2.fillPoly(bow,[np.int32([(u(x),w(y)) for x,y in ((505,672),(655,672),(655,800),(505,800))])],1); pink=pink*(1-bow)
+q=6; wh=(W//q,H//q); s=cv2.resize(a,wh,interpolation=cv2.INTER_AREA)>.5; pk=cv2.resize(pink,wh,interpolation=cv2.INTER_AREA)>.4; hx,hy=int(u(560)/q),int(w(470)/q); D=np.full(s.shape,1e9,np.float32); hq=[(0.,hy,hx)]; D[hy,hx]=0
+while hq:
+    d,y,x=heapq.heappop(hq)
+    if d>D[y,x]: continue
+    for dy,dx,l in ((0,1,1),(1,0,1),(0,-1,1),(-1,0,1),(1,1,1.414),(1,-1,1.414),(-1,1,1.414),(-1,-1,1.414)):
+        yy,xx=y+dy,x+dx
+        if 0<=yy<s.shape[0] and 0<=xx<s.shape[1] and s[yy,xx] and d+l<D[yy,xx]: D[yy,xx]=d+l; heapq.heappush(hq,(d+l,yy,xx))
+ok=(D<1e8).astype(np.float32); V=np.where(ok>0,D*q/K,0); phi=cv2.GaussianBlur(V*ok,(0,0),10)/np.maximum(cv2.GaussianBlur(ok,(0,0),10),1e-4); body=cv2.morphologyEx((s&~pk).astype(np.uint8),cv2.MORPH_OPEN,ell(5)); amp=sm(cv2.distanceTransform(1-body,cv2.DIST_L2,5)*q/K,8,260); amp=cv2.GaussianBlur(amp.astype(np.float32),(0,0),5); phi=cv2.resize(phi,(W,H),interpolation=cv2.INTER_CUBIC); amp=cv2.resize(amp,(W,H),interpolation=cv2.INTER_CUBIC)
+eye=np.exp(-(((X-u(601))/(23*K))**2+((Y-w(541))/(15*K))**2)**2); lit=blur(pink,5)
 def one(n):
-    t=n/FPS; far=sm(np.hypot(X-u(1150),(Y-w(420))*1.1),190,800); ph=2*np.pi*(t/.95)-np.hypot(X-u(1150),Y-w(420))/150; amp=16*far; nx,ny=.53,-.85; bang=np.exp(-(((X-u(1470))/130)**2+((Y-w(230))/130)**2)**2); d=amp*np.sin(ph); dy=ny*d+bang*8*np.sin(2*np.pi*t/.8-(X-u(1300))/110); dx=nx*d
-    c=np.clip(cv2.remap(F,X+dx,Y+dy,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE),0,1); a=np.clip(cv2.remap(M,X+dx,Y+dy,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE),0,1); beat=.5+.5*np.cos(2*np.pi*(t-.05)/.6452)
-    eye=np.exp(-(((X-u(1092))/40)**2+((Y-w(474))/20)**2)**2)+np.exp(-(((X-u(1216))/26)**2+((Y-w(470))/24)**2)**2); red=sm(cv2.cvtColor(c,cv2.COLOR_BGR2HSV)[...,1],.25,.55); c=c+(eye*red)[...,None]*np.float32([.35,.05,.5])*(.55+.45*beat)
-    g=(blur((a>.5).astype(np.float32),22)*(.62+.14*beat))[...,None]*np.float32([.62,.14,1.])*(1-a[...,None])+(blur(eye,14)*(.35+.4*beat))[...,None]*np.float32([.5,.1,1.])
-    save("aira2",n,np.clip(c,0,1),a,g); return n
+    t=n/FPS; A=(20+26*np.exp(-t/.5))*K; ph=2*np.pi*t/1.45-phi/125; dx=(amp*A*np.sin(ph)).astype(np.float32); dy=(amp*A*.6*np.cos(ph*.9+.6)).astype(np.float32); z=cv2.remap(im,X-dx,Y-dy,cv2.INTER_CUBIC,borderMode=cv2.BORDER_CONSTANT); k=np.clip(z[...,3],0,1); p=np.clip(z[...,:3]/np.maximum(k,1e-3)[...,None],0,1); beat=.5+.5*np.cos(2*np.pi*(t-.05)/.6452)
+    hl=np.clip(cv2.remap(lit,X-dx,Y-dy,cv2.INTER_LINEAR),0,1)[...,None]; shade=(1-.25*sm(Y,w(640),w(860)))[...,None]; col=p*shade*(1-hl)*np.float32([1.02,.95,.97])+p*hl*(1.03+.08*np.sin(ph))[...,None]; red=sm(p[...,2]-p[...,1],.2,.5); col+=(eye*red)[...,None]*np.float32([.3,.05,.45])*(.5+.5*beat)
+    g=(blur((k>.5).astype(np.float32),24)*.6)[...,None]*np.float32([.62,.14,1.])*(1-k[...,None])+(blur(eye,16)*(.3+.4*beat))[...,None]*np.float32([.5,.1,1.]); save("aira3",n,np.clip(col,0,1),k,g); return n
 if __name__=="__main__":
-    with Pool(4) as p: print(len(p.map(one,range(N))),W,H)
+    with Pool(2) as p: print("aira",len(p.map(one,range(N))),W,H)
