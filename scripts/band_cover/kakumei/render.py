@@ -4,7 +4,7 @@ The official film runs in time with the band. It comes in three ways: over the w
 as a panel on top while the band goes on below it, or as a page of panels, one more on each beat. Where the band play to one another nothing is laid over them.
 SCALE=2 in the environment draws 2160x3840 (every length in the plan stays in pixels of 1080x1920); FONT_DIR: folder of the fonts named in words.py.
 usage: render.py plan.json OUT.mp4 [--range a,b | --stills t1,t2,...]      sound: render.py plan.json OUT.wav --sound
-plan.json: clips  {name: [film, people film of matte.py or null, film time that belongs to 0:00, first picture of the people film]}   30 fps
+plan.json: clips  {name: [film, people film of matte.py or null, film time that belongs to 0:00, first picture of the people film]}   30 fps; film may be [file, number of its first picture] when only a stretch of it was prepared
            shots  [[out time, clip, {zoom, cx, cy}], ...]    numbers, or [[out time, value], ...] for a move
            drawn  [{at, to, play: [[out time, film, second of it, middle fx of the 9:16 window], ...] (each until the next), full: 1 whole picture, 0 panel, or [[time, 0-1], ...],
                     come, go: "right" "left" (pushed that way) "top" "cut", slant (px), down: px the band moves down below the panel}, ...]
@@ -24,15 +24,15 @@ TOP, LOW, RED, TEAL = 84, 672, np.float32([43, 0, 228]), np.float32([192, 255, 4
 
 
 class Clip:
-    def __init__(s, path): s.c = cv2.VideoCapture(path); s.n = int(s.c.get(7)); s.i = -1; s.f = None; assert s.n, path
+    def __init__(s, path): path, s.o = (path, 0) if isinstance(path, str) else path; s.c = cv2.VideoCapture(path); s.n = int(s.c.get(7)); s.i = -1; s.f = None; assert s.n, path
     def at(s, k):
-        k = min(max(k, 0), s.n - 1)
+        k = min(max(k - s.o, 0), s.n - 1)
         if k < s.i or k > s.i + 40: s.c.set(1, k); s.i = k - 1
         while s.i < k: s.f = s.c.read()[1]; s.i += 1
         return s.f
 
 
-CL = {}; clip = lambda path, who="": CL.setdefault((path, who), None) or CL.__setitem__((path, who), Clip(path)) or CL[path, who]
+CL = {}; clip = lambda path, who="": CL.setdefault((str(path), who), None) or CL.__setitem__((str(path), who), Clip(path)) or CL[str(path), who]
 
 
 def val(v, t):
@@ -140,7 +140,7 @@ def picture(t):
         Q = M.copy(); Q[:, :2] *= q; m = cv2.warpAffine(m, Q, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32); m = np.clip((np.clip((m - 16) / 219, 0, 1) - .12) / .72, 0, 1)[..., None]; T = f * dim
         if big: g, x, y, s, room = logo(T, L, t); T *= room ** .5; "space" in L and space.lay(T, L["space"], t - L["at"], K); words.put(T, g, x, y, s); T = T + (f * room - T) * (m * room)
         else:
-            ghosts.lay(T, P, t, n, M, K)
+            ghosts.lay(T, P, t, n, M * [sh[1] / 1440, sh[1] / 1440, 1], K)          # the camera's movement was measured on a film 1440 wide
             for w in back: words.put(T, *w[1:])
             T += (f - T) * m
     elif not people:                                   # no mask of the people for this film: the words lie on the picture, still under the anime panels
