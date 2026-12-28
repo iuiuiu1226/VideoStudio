@@ -85,3 +85,4 @@ The song's official lyric film (big characters standing behind the drawn figures
 - Drawn scenes come as a panel above the band, who go on playing 210 px lower; over the whole picture only where the camera whips round to the audience or the singer reads the phone; or as a page of panels, one more on each beat.
 - Nothing is ever laid over the singer playing to the guitarist or the bassist. There the camera moves in slowly and only the small line of the song and its translation is shown.
 - Title and closing logo stand behind the people (`matte.py`, Robust Video Matting).
+- Trial: figures of the anime in the room itself, behind the band (`ghosts` in the plan, drawn by `ghosts.py`). `ghost_cut.py` prepares them, `track.py` measures how the hand camera moves so that they keep their place. The band keeps its own colours; the figures take on a little of the stage light.
