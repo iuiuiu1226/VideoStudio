@@ -22,7 +22,7 @@ B = lambda x, r: cv2.GaussianBlur(x, (0, 0), max(r * K, .3))
 
 def mask(c, s, face, n, q=2):
     im = Image.new("L", (n * q, n * q)); f = font(face, s * q); d = ImageDraw.Draw(im); x0, y0, x1, y1 = d.textbbox((0, 0), c, font=f, anchor="ms"); small = c in "っょゃゅぁぃぅぇぉッョャュァィゥェォ…、。"
-    o = n * q / 2; d.text((o, o + .38 * s * q) if small or face == "zh" else (o - (x0 + x1) / 2, o - (y0 + y1) / 2 * .8 + .38 * s * q * .2), c, 255, font=f, anchor="ms"); return np.array(im, np.float32) / 255
+    o = n * q / 2; d.text((o, o + .38 * s * q) if small or face in ("zh", "serif_zh") else (o - (x0 + x1) / 2, o - (y0 + y1) / 2 * .8 + .38 * s * q * .2), c, 255, font=f, anchor="ms"); return np.array(im, np.float32) / 255
 
 
 def fat(a, px):

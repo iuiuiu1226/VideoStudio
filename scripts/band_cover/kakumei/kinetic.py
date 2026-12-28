@@ -2,11 +2,11 @@
 
 An item (seconds of the film, px of 1080x1920):
   at, to     when it is there               layer   "back" (behind the people) or "front"
-  chars      [[character, x, y, size, second it is sung, how it arrives, width], ...]    width: 1 as drawn, .7 narrow (the character looks taller)
+  chars      [[character, x, y, size, second it is sung, how it arrives, width(, degrees it is turned)], ...]    width: 1 as drawn, .7 narrow (the character looks taller)
              arrives: slit (a thin line opens into the character), ghost (grey twin first), slam (from far too large), soak (out of a blur), strips (slices slide together)
   go         slit, strips, tilt, soak, cut: how it leaves, in `fout` seconds
   outline    seconds at which the characters are only an outline for two pictures
-  cast       [x, y, px per second]: a dark twin behind, that slowly moves away       lines  [[x0, y0, x1, y1, second it is drawn], ...] hairlines       grow, drift: as in words.py
+  cast       [x, y, px per second]: a dark twin behind, that slowly moves away       lines  [[x0, y0, x1, y1, second it is drawn], ...] hairlines       grow, drift, wave: as in words.py
 """
 import cv2, numpy as np
 import words
@@ -39,22 +39,23 @@ def items(L, t):
         for x0, y0, x1, y1, b in i.get("lines", []):
             if t < b: continue
             e = 1 - np.exp(-(t - b) / .07); a, c = x0 + (x1 - x0) * e, y0 + (y1 - y0) * e; yield lay, hair(x0, y0, a, c), ((x0 + a) / 2 + dx) * K, ((y0 + c) / 2 + dy) * K, 1, 0, 1 - q, 1
-        for ch, x, y, size, b, how, wide in i["chars"]:
+        for k, (ch, x, y, size, b, how, wide, *more) in enumerate(i["chars"]):
             v = t - b + 1e-6
             if v < 0: continue
-            x, y = (mx + (x - mx) * g_ + dx), (my + (y - my) * g_ + dy); e = float(np.exp(-v / .055)); sc = g_ / 1; sq = wide; tear = 0.; a = 1.; st = "kin_line" if line else "kin"; turn = 0
+            x, y = (mx + (x - mx) * g_ + dx), (my + (y - my) * g_ + dy); e = float(np.exp(-v / .055)); sc = g_ / 1; sq = wide; tear = 0.; a = 1.; st = "kin_line" if line else "kin"; turn = more[0] if more else 0
+            if "wave" in i: h, f_, p_ = i["wave"]; y += h * np.sin(2 * np.pi * f_ * t + k * p_); turn += h * .12 * np.cos(2 * np.pi * f_ * t + k * p_)
             if how == "slit": sq = wide * max(1 - 1.02 * np.exp(-v / .045), .035); sc *= 1 + .3 * e; st = "kin_grey" if v < .034 else st
             if how == "slam": sc *= 1 + 1.7 * float(np.exp(-v / .06)); a = min(1, .35 + v / .12)
             if how == "strips": tear = float(np.exp(-v / .05)); a = min(1, .5 + v / .1)
             if how == "ghost":
-                if v < .1: yield lay, glyph(ch, size, "kin_grey"), (x + size * .05) * K, (y + size * .09) * K, sc, 0, .8, sq
+                if v < .1: yield lay, glyph(ch, size, "kin_grey"), (x + size * .05) * K, (y + size * .09) * K, sc, turn, .8, sq
                 if v < .034: continue
                 y -= size * .05 * e; a = min(1, .55 + v / .15)
             if how == "soak": s = float(np.clip(v / .3, 0, 1)); a = ease(s * 1.15); sc *= 1.12 - .12 * ease(s)
             if q > 0:
                 if go == "slit": sq *= max(1 - q ** .6, .03); sc *= 1 + .25 * q; a *= 1 - max(q - .75, 0) * 4
                 if go == "strips": tear = max(tear, q ** 1.4); a *= 1 - ease((q - .35) / .65)
-                if go == "tilt": turn = -34 * q * q; x -= 700 * q * q; y += 420 * q * q; a *= 1 - ease((q - .5) / .5)
+                if go == "tilt": turn -= 34 * q * q; x -= 700 * q * q; y += 420 * q * q; a *= 1 - ease((q - .5) / .5)
                 if go == "soak": a *= 1 - ease(q)
             if "cast" in i and not line:
                 cx, cy, vel = i["cast"]; f = 1 + vel * max(t - last, 0) / max(np.hypot(cx, cy), 1); w = min(1, v / .12) * (1 - q); lag = sc * (1.06 if how == "slam" and v < .25 else 1); yield lay, glyph(ch, size, "kin_dark"), (x + cx * f) * K, (y + cy * f) * K, lag, turn, w, sq

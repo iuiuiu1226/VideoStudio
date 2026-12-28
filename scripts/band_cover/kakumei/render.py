@@ -143,10 +143,12 @@ def picture(t):
             ghosts.lay(T, P, t, n, M, K)
             for w in back: words.put(T, *w[1:])
             T += (f - T) * m
+    elif not people:                                   # no mask of the people for this film: the words lie on the picture, still under the anime panels
+        for w in back: words.put(T, *w[1:])
     lay(T, t)
     for w in W_:
         if w[0] != "back": words.put(T, *w[1:])
-    words.zh(T, P.get("jp", []), t, *P.get("jp_at", [1386, 58, "jp"])); words.zh(T, P["zh"], t, *P.get("zh_at", [1468, 46, "zh"])); say = [(*s, None)[:5] for s in P.get("say", [])]; words.lifted(T, [[a, b, z, up] for a, b, z, _, up in say], t, 1386, 58); words.lifted(T, [[a, b, e, up] for a, b, _, e, up in say], t, 1466, 44); ghosts.swallow(T, P.get("swallow"), t, K); d = P.get("black", 0)
+    words.zh(T, P.get("jp", []), t, *P.get("jp_at", [1386, 58, "jp"])); words.zh(T, P["zh"], t, *P.get("zh_at", [1468, 46, "zh"])); say = [(*s, None)[:5] for s in P.get("say", [])]; words.lifted(T, [[a, b, z, up] for a, b, z, _, up in say], t, 1386, 58, P.get("say_style", "zh")); words.lifted(T, [[a, b, e, up] for a, b, _, e, up in say], t, 1466, 44, P.get("say_style", "zh")); ghosts.swallow(T, P.get("swallow"), t, K); d = P.get("black", 0)
     if t >= END - d: T *= ease((END - 1 / FPS - t) / d)
     return np.clip(T + .5, 0, 255).astype(np.uint8)
 
