@@ -5,7 +5,7 @@ as a panel on top while the band goes on below it, or as a page of panels, one m
 SCALE=2 in the environment draws 2160x3840 (every length in the plan stays in pixels of 1080x1920); FONT_DIR: folder of the fonts named in words.py.
 usage: render.py plan.json OUT.mp4 [--range a,b | --stills t1,t2,...]      sound: render.py plan.json OUT.wav --sound
 plan.json: clips  {name: [film, people film of matte.py or null, film time that belongs to 0:00, first picture of the people film]}   30 fps; film may be [file, number of its first picture] when only a stretch of it was prepared
-           shots  [[out time, clip, {zoom, cx, cy}], ...]    numbers, or [[out time, value], ...] for a move
+           shots  [[out time, clip, {zoom, cx, cy, smear}], ...]    numbers, or [[out time, value], ...] for a move
            drawn  [{at, to, play: [[out time, film, second of it, middle fx of the 9:16 window], ...] (each until the next), full: 1 whole picture, 0 panel, or [[time, 0-1], ...],
                     come, go: "right" "left" (pushed that way) "top" "cut", slant (px), down: px the band moves down below the panel}, ...]
            page   [{at, to, come, go, cells: [{at, play, box: [top, bottom], slant: [top, bottom], from: "left"/"right", hold: when it stops}, ...]}, ...]
@@ -54,6 +54,13 @@ shot = lambda t: P["shots"][[i for i, s in enumerate(P["shots"]) if s[0] <= t + 
 def view(t):
     """(size of the film, matrix) of the shot at time t: film part -> picture."""
     _, name, o = shot(t); c = clip(P["clips"][name][0]); sh = (int(c.c.get(4)), int(c.c.get(3))); return sh, window(sh, val(o.get("zoom", 1), t), val(o.get("cx", .5), t), val(o.get("cy", .5), t))
+
+
+def lens(t):
+    """The matrices the lens goes through while the picture is exposed (half its time): one, or several while a shot with "smear" zooms, which gives the look of a real fast zoom."""
+    _, name, o = shot(t); sh, M = view(t); u = t - .5 / FPS
+    if not o.get("smear"): return [M]
+    Z = window(sh, val(o.get("zoom", 1), u), val(o.get("cx", .5), u), val(o.get("cy", .5), u)); return [M] if abs(M[0, 0] / Z[0, 0] - 1) < .002 else [Z + (M - Z) * k for k in np.linspace(0, 1, 9)]
 
 
 def drawn(play, t, who, y0, y1, full):
@@ -128,7 +135,7 @@ def logo(T, o, t):
 
 
 def picture(t):
-    _, name, o = shot(t); film, people, base, first = (P["clips"][name] + [0])[:4]; n = round((t + base) * FPS); sh, M = view(t); M = M.copy(); M[1, 2] += down(t) * K; f = cut(clip(film).at(n), M).astype(np.float32); W_ = list(words.items([i for i in P["words"] if i["at"] - 1e-6 <= t < i["to"] - 1e-6], t, None)) + list(kinetic.items(P.get("kin", []), t)); back = [w for w in W_ if w[0] == "back"]; dim = 1.
+    _, name, o = shot(t); film, people, base, first = (P["clips"][name] + [0])[:4]; n = round((t + base) * FPS); sh, M = view(t); M = M.copy(); y = np.float64([[0, 0, 0], [0, 0, down(t) * K]]); M += y; Z = [m + y for m in lens(t)]; f = clip(film).at(n); f = sum(cut(f, m).astype(np.float32) for m in Z) / len(Z); W_ = list(words.items([i for i in P["words"] if i["at"] - 1e-6 <= t < i["to"] - 1e-6], t, None)) + list(kinetic.items(P.get("kin", []), t)); back = [w for w in W_ if w[0] == "back"]; dim = 1.
     for a, b, s in P.get("dim", []):
         if a <= t < b: dim *= 1 - s * ease((t - a) / .2) * ease((b - t) / .25)
     L = P.get("logo"); big = L and t >= L["at"] - 1e-6; T = f
@@ -137,7 +144,7 @@ def picture(t):
         m = clip(people).at(n - first)[..., 0].copy(); q = sh[1] / m.shape[1]
         for at, to, x0, y0, x1, y1 in P.get("stage", []):
             if at - 1e-6 <= t < to - 1e-6: h_, w_ = m.shape; m[round(y0 * h_):round(y1 * h_), round(x0 * w_):round(x1 * w_)] = 0
-        Q = M.copy(); Q[:, :2] *= q; m = cv2.warpAffine(m, Q, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32); m = np.clip((np.clip((m - 16) / 219, 0, 1) - .12) / .72, 0, 1)[..., None]; T = f * dim
+        m = sum(cv2.warpAffine(m, z * [q, q, 1], (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32) for z in Z) / len(Z); m = np.clip((np.clip((m - 16) / 219, 0, 1) - .12) / .72, 0, 1)[..., None]; T = f * dim
         if big: g, x, y, s, room = logo(T, L, t); T *= room ** .5; "space" in L and space.lay(T, L["space"], t - L["at"], K); words.put(T, g, x, y, s); T = T + (f * room - T) * (m * room)
         else:
             ghosts.lay(T, P, t, n, M * [sh[1] / 1440, sh[1] / 1440, 1], K)          # the camera's movement was measured on a film 1440 wide

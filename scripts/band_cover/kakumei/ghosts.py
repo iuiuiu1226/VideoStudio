@@ -16,11 +16,12 @@ import cv2, json, numpy as np
 C = {}; ease = lambda v: float(np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1)))
 
 
-def load(d, n):
-    if (d, n) not in C:
-        if len(C) > 24: C.pop(next(iter(C)))
-        C[d, n] = cv2.imread(f"{d}/c_{n:03d}.png", -1).astype(np.float32) / 255, cv2.imread(f"{d}/g_{n:03d}.png").astype(np.float32) / 255
-    return C[d, n]
+def load(d, n, kept={}):
+    """One picture of a figure and its light; only the last few are kept (each takes some 100 MB, and several pieces are drawn at once)."""
+    if (d, n) not in kept:
+        while len(kept) > 2: kept.pop(next(iter(kept)))
+        kept[d, n] = cv2.imread(f"{d}/c_{n:03d}.png", -1).astype(np.float32) / 255, cv2.imread(f"{d}/g_{n:03d}.png").astype(np.float32) / 255
+    return kept[d, n]
 
 
 SPARKS = np.random.default_rng(7).random((70, 5))
