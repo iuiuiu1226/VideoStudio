@@ -83,5 +83,5 @@ Lettering in the manner of the anime's lyric film, but only where it does not cr
 
 - `plan.py WORK_FOLDER plan.json`, then `render.py plan.json OUT.mp4 [--range a,b | --stills ...]` and `--sound`; `SCALE=2` draws 2160x3840. The lyrics are read from `WORK_FOLDER/lyr.txt`.
 - With the band: one small line of the song and its translation. Big words only for the title, one 革命道中 and the anime's title at the end, all behind the people (`matte.py`, Robust Video Matting).
-- In the drawn scenes the big words stand behind the figures: `matte_drawn.py` (BiRefNet, one clip at a time: it needs about 7 GB) and `fill_drawn.py` for dark hair against a dark sky, or `figures: "light"` for figures on a white ground.
+- In the drawn scenes the big words stand behind the figures: `matte_drawn.py` (BiRefNet, one clip at a time: it needs about 7 GB) and `fill_drawn.py` for dark hair against a dark sky, or `figures: "light"` for figures on a white ground. `steady.py` takes the red flashing out of two scenes.
 - The official lyric film runs in time with the band (its time − 89.43 s); the times were corrected on the separated voice.
