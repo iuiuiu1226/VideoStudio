@@ -22,3 +22,4 @@ guard 83.2 3.0 89.6
 last 87.0 4.0 89.6
 end 96.7 4.7 89.6
 LIST
+# pop.mp4 (the four leads one after the other, plan.py at 12.267) is 3.2 s of the first season's opening from 8.0 s, cut the same way

@@ -8,7 +8,7 @@ plan.json "ghosts": [{at, to, dir, frames: [[second, number], ...], place: [x, y
   op, light, glow, room   how solid, how bright, how far it shines into the room, how much of the room's colour it takes on
   fade    rows of 1080x1920 between which it dissolves into the dark
   ray     {x, y, width: [there, below], low: y below, at, grow: [from, to]}: a soft yellow ray with rising sparks, in 1080x1920; from `grow` on it swells
-plan.json "swallow": [from, all light, gone]: the light takes the whole picture and leaves it dark
+plan.json "swallow": [from, all light, gone, [x, y]]: the light takes the whole picture and goes again, running together at x, y
   track   file of track.py: it keeps its place in the room while the hand camera moves
 """
 import cv2, json, numpy as np
@@ -35,7 +35,7 @@ def ray(T, t, r, K):
 
 
 def swallow(T, s, t, K):
-    if s and s[0] <= t < s[2]: e = ((t - s[0]) / (s[1] - s[0])) ** 2 if t < s[1] else (1 - ease((t - s[1]) / (s[2] - s[1]))) ** 1.5; H, W = T.shape[:2]; Y, X = np.mgrid[:H // 8, :W // 8].astype(np.float32) * 8 / K; far = np.hypot((X - 540) / 900, (Y - 620) / 1300); a = np.clip(e * 1.9 - far * (1 - e) * 1.2, 0, 1) if t < s[1] else e * np.clip(1.25 * e + .5 - far * (1 - e), 0, 1); c = np.float32([176, 238, 255]) if t < s[1] else np.float32([176 * e ** 1.6, 238 * e ** .7, 255]); T += np.clip(cv2.resize(a, (W, H), interpolation=cv2.INTER_CUBIC), 0, 1)[..., None] * (c - T)
+    if s and s[0] <= t < s[2]: e = ((t - s[0]) / (s[1] - s[0])) ** 2 if t < s[1] else (1 - ease((t - s[1]) / (s[2] - s[1]))) ** 1.5; H, W = T.shape[:2]; Y, X = np.mgrid[:H // 8, :W // 8].astype(np.float32) * 8 / K; mx, my = (540, 620) if t < s[1] or len(s) < 4 else s[3]; far = np.hypot((X - mx) / 900, (Y - my) / 1300); a = np.clip(e * 1.9 - far * (1 - e) * 1.2, 0, 1) if t < s[1] else e * np.clip(1.25 * e + .5 - far * (1 - e), 0, 1); c = np.float32([176, 238, 255]) if t < s[1] else np.float32([176 * e ** 1.6, 238 * e ** .7, 255]); T += np.clip(cv2.resize(a, (W, H), interpolation=cv2.INTER_CUBIC), 0, 1)[..., None] * (c - T)
 
 
 def number(F, t):

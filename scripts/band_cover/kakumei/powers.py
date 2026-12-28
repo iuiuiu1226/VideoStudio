@@ -1,9 +1,9 @@
 """The two figures drawn with their powers, for ghosts.py.      usage: powers.py WORK_FOLDER
 WORK_FOLDER/an4/NAME: f_000.png (drawing) and m_000.png (which part is the figure), one pair a drawing:
   pw2  Momo casting her power, 24 drawings of the first season's opening; the credits printed beside her are taken off her fingers
-  ev1  the Evil Eye looking straight ahead, 3 pictures of one drawing out of the official lyric film: far, whole head, close
+  jiji JIJI as he is, f_007 and m_007 only: his head out of the first season's opening (57.2 s); neck, collar and shoulders are drawn after it
   ev2  the Evil Eye from below, 12 drawings
-written: gh/pw2 (24), gh/evil1 (12: the eyes light up first, then the face), gh/evil2 (12 drawings, then two brighter ones for the moment it cuts in)."""
+written: gh/pw2 (24), gh/evil1 (12: JIJI as he is, the third eye opens, his hair turns white), gh/evil2 (12 drawings, then two brighter ones for the moment it cuts in)."""
 import cv2, numpy as np, os, sys
 
 os.chdir(sys.argv[1]); sm = lambda v, a, b: (lambda x: x * x * (3 - 2 * x))(np.clip((v - a) / (b - a), 0, 1)); blur = lambda v, s: cv2.GaussianBlur(v, (0, 0), s)
@@ -35,12 +35,19 @@ y0=P+20; z=(MA>.95)&(MB>.95); z[:y0]=0; z[y0+260:]=0; X=np.c_[A[z],np.ones(z.sum
 w=np.clip((np.arange(H+P,dtype=np.float32)-P-12)/50,0,1)[:,None]; F=B*w[...,None]+A2*(1-w[...,None]); K=MB*w+MA*(1-w)
 n,L,st,_=cv2.connectedComponentsWithStats((K>.4).astype(np.uint8)); ok=np.isin(L,[i for i in range(1,n) if st[i,4]>3000]); K*=cv2.dilate(ok.astype(np.uint8),np.ones((7,7)))
 def pad(x,p=70): return cv2.copyMakeBorder(x,p,p,p,p,cv2.BORDER_CONSTANT)
-# 1: the look straight ahead; the eyes light up first, then the face
-F=pad(F.astype(np.uint8)).astype(np.float32)/255; K=pad((K*255).astype(np.uint8)).astype(np.float32)/255; K=keep(blur(cv2.erode(K,np.ones((3,3))),.8),3000); H,W=K.shape; Y,X=np.mgrid[:H,:W].astype(np.float32); x0,y0=700+70,70; e=lambda cx,cy,rx,ry:np.exp(-(((X-x0-cx/.6)/(rx/.6))**2+((Y-y0-cy/.6)/(ry/.6))**2)**2)
-third=e(336,418,44,88); eyes=np.maximum(e(266,522,46,34),e(452,543,74,36))*sm(F.max(2),.35,.7); lamp=np.maximum(third,eyes); body=(K>.5).astype(np.float32); out=1-K[...,None]
+# 1: JIJI as everyone knows him, turned the other way so that both look in the same direction; a light opens on his forehead and the colours go
+f=cv2.imread("an4/jiji/f_007.png"); m=cv2.imread("an4/jiji/m_007.png",0).astype(np.float32)/255; m[:,:1345]=0; m=keep(blur(cv2.erode(m,np.ones((3,3))),.8),20000); F=pad(f[:,1300:2136][:,::-1].copy(),90).astype(np.float32)/255; K=pad(m[:,1300:2136][:,::-1].copy(),90); H,W=K.shape; Y,X=np.mgrid[:H,:W].astype(np.float32); print("jiji",F.shape,[int(v) for v in (np.where(K>.5)[1].min(),np.where(K>.5)[1].max(),np.where(K>.5)[0].min(),np.where(K>.5)[0].max())]); TH=(333,520)
+def area(pts,k=1.,dx=0,dy=0): z=np.zeros((H,W),np.uint8); cv2.fillPoly(z,[(np.float32([(x/k+dx,y/k+dy) for x,y in pts])*16).astype(np.int32)],255,cv2.LINE_AA,4); return z.astype(np.float32)/255
+back=area([(0,0),(520,0),(520,168),(590,203),(645,262),(682,335),(697,430),(688,510),(664,590),(650,655),(740,760),(740,1100),(0,1100)],.8); K*=sm(blur(back,16),.42,.58); B=[(455,300),(480,350),(455,375),(455,410),(430,437),(385,462),(325,500),(275,548),(240,610),(912,610),(908,470),(893,370),(868,305),(838,270),(795,245),(755,198),(735,190),(700,120),(600,120)]; coat=area([(452,434),(500,402),(560,362),(620,326),(690,292),(800,254),(838,270),(868,305),(893,370),(908,470),(912,610),(240,610),(275,548),(325,500),(385,462),(430,437)],1,90,690); K=np.maximum(K,area(B,1,90,690))
+q=cv2.medianBlur((F*255).astype(np.uint8),31).astype(np.float32)/255; z=blur(area([(640,470),(720,470),(720,745),(560,800),(560,690),(600,660),(655,640)],.8),3)[...,None]; F=F*(1-z)+q*z
+z=coat[...,None]; navy=np.float32([.40,.13,.10])*(1.12-.35*np.clip((Y-1000)/300,0,1))[...,None]; F=F*(1-z)+navy*z; ln=np.zeros((H,W),np.uint8)
+for l in ([(430,437),(385,462),(325,500),(275,548),(240,610)],[(452,434),(500,402),(560,362),(620,326),(690,292),(800,254),(838,270),(868,305),(893,370),(908,470),(912,610)],[(436,440),(470,520),(486,610)]): cv2.polylines(ln,[((np.float32(l)+[90,690])*16).astype(np.int32)],False,255,3,cv2.LINE_AA,4)
+F*=1-ln[...,None]/255*.85; K*=np.clip((1290-Y)/60,0,1); body=(K>.5).astype(np.float32); gray=F.mean(2,keepdims=True)
+skin=sm(blur(F[...,1],1.2),.5,.62); hair=(1-blur(np.maximum(skin,area([(500,560),(560,520),(660,470),(700,700),(740,760),(740,1100),(0,1100),(0,600),(185,600),(225,520)],.8)*sm(Y,620,690)),2))*(1-coat); v=np.clip((gray-.10)/(.33-.10),0,1); pale=(np.float32([.30,.12,.17])*(1-v)+np.float32([.97,.87,1.])*v)*np.clip(v*6+.12,0,1); eye=np.exp(-(((X-TH[0]+.12*(Y-TH[1]))/30)**2+((Y-TH[1])/76)**2)**2)
+mask=np.exp(-((Y-655-.03*(X-400))/62)**4)*sm(X,0,1)*(1-hair)          # the dark band over his eyes
 for n in range(12):
-    lit=sm(np.float32(n),2.,8.); pulse=[.35,.75,1.25,1.7,2.0,1.7,1.35,1.1,.95,.9,1.0,1.1][n]; day=.2+.86*lit; c=F*((day*(1-lamp))[...,None]*(np.float32([1.35,.62,.86])*(1-lit)+lit)+(np.maximum(day,min(1.1,.5+.4*n))*lamp)[...,None]); c=c+blur(lamp,16)[...,None]*PINK*.16*pulse
-    g=blur(body,30)[...,None]*VIO*(.35+.35*lit+.12*(pulse-1))*out+blur(third,46)[...,None]*PINK*.3*pulse+blur(eyes,14)[...,None]*PINK*.2*pulse; save("evil1",n,np.clip(c,0,1),K,g)
+    p=[0,0,0,.1,.25,.45,.65,.85,1,1,1,1][n]; pulse=[0,0,0,.35,.8,1.2,1.5,1.8,2.1,1.7,1.9,2.4][n]; h=hair[...,None]*p; dim=1-p*np.float32([.2,.62,.45]); c=(F*dim)*(1-h)+pale*h; wh=sm(gray[...,0],.55,.8)*mask; c*=1-.6*p*(mask*(1-wh))[...,None]; c=np.clip(c,0,1)*(1-eye[...,None]*min(1,pulse))+eye[...,None]*np.minimum(1,pulse)*(np.float32([.72,.18,.92])+(eye[...,None]**6)*np.float32([.28,.6,.08])); c+=blur(eye,40)[...,None]*(np.float32([-.05,-.5,-.02])*p+PINK*.3*(1-p))*min(pulse,1.6)
+    g=blur(body,26)[...,None]*VIO*(.4+.4*p)*(1-K[...,None])*np.clip((1230-Y)/120,0,1)[...,None]+blur(eye,60)[...,None]*PINK*.3*pulse; save("evil1",n,np.clip(c,0,1),K,g)
 # 2: the look from below; the film cuts the hair off, its own strands go on upwards inside a drawn outline
 UP=190; SHAPE=np.float32([(0,0),(0.,.2),(.03,.42),(.09,.63),(.17,.79),(.26,.9),(.36,.95),(.47,.96),(.62,1.),(.565,.86),(.79,.86),(.72,.70),(.95,.68),(.88,.5),(1.1,.44),(1.0,.24),(1.03,.1),(1.,0)])
 for n in range(12):
