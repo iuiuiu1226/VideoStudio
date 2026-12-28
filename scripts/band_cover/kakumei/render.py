@@ -9,14 +9,14 @@ plan.json: clips  {name: [film, people film of matte.py or null, film time that 
            drawn  [{at, to, play: [[out time, film, second of it, middle fx of the 9:16 window], ...] (each until the next), full: 1 whole picture, 0 panel, or [[time, 0-1], ...],
                     come, go: "right" "left" (pushed that way) "top" "cut", slant (px), down: px the band moves down below the panel}, ...]
            page   [{at, to, come, go, cells: [{at, play, box: [top, bottom], slant: [top, bottom], from: "left"/"right", hold: when it stops}, ...]}, ...]
-           words, style, jp, zh  see words.py       say  [[from, to, Chinese, English(, sucked up from)], ...]   spoken, not sung       dim  [[from, to, strength], ...]   a darker stage, not darker people
+           words, style, jp, zh  see words.py       kin  see kinetic.py       say  [[from, to, Chinese, English(, sucked up from)], ...]   spoken, not sung       dim  [[from, to, strength], ...]   a darker stage, not darker people
            ghosts  see ghosts.py: figures of the anime in the room, behind the people
            stage   [from, to, x0, y0, x1, y1]: here the mask takes a piece of the stage for a person (parts of the film's width and height)
            logo   {file.png (alpha), at, y, width, alone, dark}: rises behind the people, then stays alone (with "space": in space, see space.py)       wav, sound_to, end, fade_out, black (s of the fade to black)
 """
 import cv2, json, numpy as np, os, subprocess, sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import words, ghosts, space
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import words, ghosts, space, kinetic
 from words import W, H, K, ease
 
 P = json.load(open(sys.argv[1], encoding="utf-8")); OUT = sys.argv[2]; MODE = sys.argv[3] if len(sys.argv) > 3 else ""; FPS = 30; END = P["end"]; words.STYLE.update(P["style"])
@@ -128,7 +128,7 @@ def logo(T, o, t):
 
 
 def picture(t):
-    _, name, o = shot(t); film, people, base, first = (P["clips"][name] + [0])[:4]; n = round((t + base) * FPS); sh, M = view(t); M = M.copy(); M[1, 2] += down(t) * K; f = cut(clip(film).at(n), M).astype(np.float32); W_ = list(words.items([i for i in P["words"] if i["at"] - 1e-6 <= t < i["to"] - 1e-6], t, None)); back = [w for w in W_ if w[0] == "back"]; dim = 1.
+    _, name, o = shot(t); film, people, base, first = (P["clips"][name] + [0])[:4]; n = round((t + base) * FPS); sh, M = view(t); M = M.copy(); M[1, 2] += down(t) * K; f = cut(clip(film).at(n), M).astype(np.float32); W_ = list(words.items([i for i in P["words"] if i["at"] - 1e-6 <= t < i["to"] - 1e-6], t, None)) + list(kinetic.items(P.get("kin", []), t)); back = [w for w in W_ if w[0] == "back"]; dim = 1.
     for a, b, s in P.get("dim", []):
         if a <= t < b: dim *= 1 - s * ease((t - a) / .2) * ease((b - t) / .25)
     L = P.get("logo"); big = L and t >= L["at"] - 1e-6; T = f
@@ -146,7 +146,7 @@ def picture(t):
     lay(T, t)
     for w in W_:
         if w[0] != "back": words.put(T, *w[1:])
-    words.zh(T, P.get("jp", []), t, 1386, 58, "jp"); words.zh(T, P["zh"], t); say = [(*s, None)[:5] for s in P.get("say", [])]; words.lifted(T, [[a, b, z, up] for a, b, z, _, up in say], t, 1386, 58); words.lifted(T, [[a, b, e, up] for a, b, _, e, up in say], t, 1466, 44); ghosts.swallow(T, P.get("swallow"), t, K); d = P.get("black", 0)
+    words.zh(T, P.get("jp", []), t, *P.get("jp_at", [1386, 58, "jp"])); words.zh(T, P["zh"], t, *P.get("zh_at", [1468, 46, "zh"])); say = [(*s, None)[:5] for s in P.get("say", [])]; words.lifted(T, [[a, b, z, up] for a, b, z, _, up in say], t, 1386, 58); words.lifted(T, [[a, b, e, up] for a, b, _, e, up in say], t, 1466, 44); ghosts.swallow(T, P.get("swallow"), t, K); d = P.get("black", 0)
     if t >= END - d: T *= ease((END - 1 / FPS - t) / d)
     return np.clip(T + .5, 0, 255).astype(np.uint8)
 
