@@ -102,7 +102,7 @@ Built on the renderer of `kakumei/`. The edit list itself (words and their times
 1. `scenes.sh RECORDING OUT` cuts the scenes out of the supplied screen recording; the player's edges, its button and the corner mark stay outside.
 2. `../kakumei/matte.py` makes the film of the people, `../kakumei/track.py` follows the hand camera, so that things can stand behind the band.
 3. `sun.py MODEL FRAME OUT` cuts the three figures out of one supplied frame and sets them as shadows before a setting sun (`ghosts` in the plan).
-4. `plate.py FRAME TITLE OUT` prepares the ending: the band's last picture lies in the photo frame, then the title follows on its own sky.
+4. `plate.py FRAME TITLE OUT` prepares the ending. With `photo` in the plan the band's last picture lies in the photo frame first; without it (what the band chose) the live picture passes straight into the title on its own sky.
 5. `film.py PLAN OUT.mp4 [--range a,b | --stills t,...]` draws the film; `brush.py` writes the words stroke by stroke and blows them away with the leaves.
 
-Things learnt: a panel starts at the very top of the picture (`R.TOP = 0`), else a black bar stays above it; white brush words need a dark edge on bright scenes (`ink_on`); no puffs of smoke over the audience.
+Things learnt: a panel starts at the very top of the picture (`R.TOP = 0`), else a black bar stays above it; white brush words need a dark edge on bright scenes (`ink_on`); no puffs of smoke over the audience; no page of many small fields at the start (it looked untidy), one whole picture on every second beat instead. `sway` in the plan lets the live picture swing with the beat and moves the lens to the singer and back.

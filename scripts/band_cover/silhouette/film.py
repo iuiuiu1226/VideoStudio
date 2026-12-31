@@ -14,7 +14,7 @@ here = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [here, os.path
 import words, brush, render as R
 from words import W, H, K, ease
 
-P, FPS = R.P, R.FPS; base_lay, base_picture = R.lay, R.picture; R.kinetic.items = lambda L, t: brush.items(L, t, P.get("leaves", [])); R.RED, R.TEAL = np.float32([38, 132, 255]), np.float32([255, 255, 255])
+P, FPS = R.P, R.FPS; base_lay, base_picture, base_view = R.lay, R.picture, R.view; ST = {}; R.kinetic.items = lambda L, t: brush.items(L, t, [] if ST.get("bare") else P.get("leaves", [])); R.RED, R.TEAL = np.float32([38, 132, 255]), np.float32([255, 255, 255])
 PUFF = np.random.default_rng(11).random((30, 6))
 
 
@@ -54,13 +54,36 @@ def smoke(T, t):
         C = cv2.GaussianBlur(C, (0, 0), 7 * k); a = cv2.GaussianBlur(a, (0, 0), (3 + 16 * gone) * k + .3) * (1 - ease((v - .24) / .38)); T += (cv2.resize(C, (W, H), interpolation=cv2.INTER_LINEAR) - T) * cv2.resize(a, (W, H), interpolation=cv2.INTER_LINEAR)[..., None]
 
 
-ST = {}
+
+
+def beat(t):
+    """Number of the beat at t, with its fraction."""
+    b = ST.setdefault("beats", None) or ST.__setitem__("beats", json.load(open(P["sway"]["beats"]))) or ST["beats"]; return float(np.interp(t, b, range(len(b))))
+
+
+def sway(t):
+    """The live picture swings like someone who moves with the song: a pendulum whose foot is below the picture, to one side and back in four beats; over sixteen beats the lens goes to the singer and back."""
+    o = P.get("sway")
+    if not o: return np.eye(3)
+    a, n, k = R.val(o["much"], t), beat(t), R.shot(t)[2]; near = 0 if k.get("smear") else .45 if "zoom" in k else 1; th = np.radians(o["turn"]) * a * np.sin(np.pi * n / 2); c, d = np.cos(th), np.sin(th); px, py = 540 * K, o["foot"] * K; turn = np.float64([[c, -d, px - c * px + d * py], [d, c, py - d * px - c * py], [0, 0, 1]])
+    at = lambda z, x, y: np.float64([[z, 0, x * K * (1 - z)], [0, z, y * K * (1 - z)], [0, 0, 1]]); x = R.val(o["singer"], t) * 1080 if near == 1 else 540; return turn @ at(o["margin"], 540, 960) @ at(1 + o["near"] * a * near * (1 - np.cos(np.pi * n / 8)) / 2, x, 800)
+
+
+def view(t): sh, M = base_view(t); return sh, (sway(t) @ np.vstack([M, [0, 0, 1]]))[:2]
+
+
+def lens(t):
+    """As in render.py, with the swing."""
+    k = R.shot(t)[2]; sh, M = base_view(t); L = [M]
+    if k.get("smear"): u = t - .5 / FPS; Z = R.window(sh, *(R.val(k.get(n, d), u) for n, d in (("zoom", 1), ("cx", .5), ("cy", .5)))); L = L if abs(M[0, 0] / Z[0, 0] - 1) < .002 else [Z + (M - Z) * i for i in np.linspace(0, 1, 9)]
+    return [(sway(t) @ np.vstack([m, [0, 0, 1]]))[:2] for m in L]
 
 
 def ending(t):
     """The last picture becomes the photo in the frame; then the anime's title."""
-    p, o = P["photo"], P["title"]; D = p["folder"]; L = lambda n, f=1: ST.setdefault(n, None) if ST.get(n) is not None else ST.__setitem__(n, cv2.resize(cv2.imread(f"{D}/{n}.png", f), (W, H), interpolation=cv2.INTER_AREA if K < 2 else cv2.INTER_LINEAR).astype(np.float32)) or ST[n]; u = t - p["at"]; T = np.zeros((H, W, 3), np.float32); q1 = ease((t - o["at"]) / .55)
-    if q1 < 1:
+    p, o = P.get("photo"), P["title"]; D = (p or o)["folder"]; L = lambda n, f=1: ST.setdefault(n, None) if ST.get(n) is not None else ST.__setitem__(n, cv2.resize(cv2.imread(f"{D}/{n}.png", f), (W, H), interpolation=cv2.INTER_AREA if K < 2 else cv2.INTER_LINEAR).astype(np.float32)) or ST[n]; u = t - (p or o)["at"]; T = np.zeros((H, W, 3), np.float32); q1 = ease((t - o["at"]) / .55)
+    if q1 < 1 and not p: ST["bare"] = 1; T = base_picture(min(t, o["last"])).astype(np.float32); ST.pop("bare")          # no photo: the band's last picture passes into the title
+    elif q1 < 1:
         if "live" not in ST: ST["live"] = base_picture(p["at"]).astype(np.float32); ST["quad"] = np.float32(json.load(open(D + "/quad.json")))
         F = ST["live"]; e = ease((u - .1) / p["back"]); e = 1 - (1 - e) ** 1.4; y0, y1 = p["part"]; c = np.float32([[0, y0], [1080, y0], [1080, y1], [0, y1]]); q = ST["quad"]; c0 = (q.mean(0) - 540) * 0; now = c + (q - c) * e; z = 1 + .02 * max(u - p["back"], 0); now = (now - [540, 900]) * z + [540, 900] + c0; X = cv2.getPerspectiveTransform(q * K, np.float32(now) * K); Y = cv2.getPerspectiveTransform(c * K, np.float32(now) * K); wp = lambda im, M, b=cv2.BORDER_REPLICATE: cv2.warpPerspective(im, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=b)
         plate, hand = wp(L("plate"), X), wp(L("hand", -1), X, cv2.BORDER_CONSTANT); one = np.zeros((H, W), np.float32); cv2.fillConvexPoly(one, np.int32(np.round(now * K * 16)), 1., cv2.LINE_AA, 4); live = wp(F, Y); T = plate + (live - plate) * one[..., None]; th = hand[..., 3:] / 255; T += (hand[..., :3] - T) * th; g = ease((e - .02) / .3)
@@ -77,13 +100,13 @@ def ending(t):
 
 
 def picture(t):
-    if "photo" in P and t >= P["photo"]["at"] - 1e-6: return ending(t)
+    if "title" in P and t >= P.get("photo", P["title"])["at"] - 1e-6: return ending(t)
     T = base_picture(t)
     if any(0 <= t - s[0] < .62 for s in P.get("smoke", [])): T = T.astype(np.float32); smoke(T, t); T = np.clip(T + .5, 0, 255).astype(np.uint8)
     return T
 
 
-R.lay = lay; R.TOP = 0          # the panels start at the very top of the picture
+R.lay, R.view, R.lens = lay, view, lens; R.TOP = 0          # the panels start at the very top of the picture
 if __name__ == "__main__":
     OUT, MODE = R.OUT, R.MODE; END = P["end"]
     if MODE == "--sound": subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", P["wav"], "-af", f"atrim=0:{P['sound_to']},afade=t=in:d=0.02,afade=t=out:st={P['sound_to'] - P['fade_out']}:d={P['fade_out']}:curve=qsin,apad=whole_dur={END}", "-c:a", "pcm_s16le", OUT], check=True); sys.exit()
