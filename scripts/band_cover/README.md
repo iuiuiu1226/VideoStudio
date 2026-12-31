@@ -94,3 +94,15 @@ The song's official lyric film (big characters standing behind the drawn figures
   - The people masks of the fixed camera are made from an enlarged crop of the band and put back at its place. In red and blue light one working size of `matte.py` misses people: run .4, .55 and .8 and keep the lightest of the three.
   - Where the mask takes a piece of the stage for a person (a ceiling lamp above a raised fist), name that piece in `stage`.
 - Ending: once the song is sung, the saucer comes down and its ray opens; the spoken line is sucked up character by character (fifth value of `say`), the light takes the picture (`swallow`), runs together into an eclipse and leaves the title in space, the saucer flying off (`space.py`, its pictures from `space_layers.py`). A title alone on black looked empty. The people themselves are not moved.
+
+## シルエット (`silhouette/`)
+
+Built on the renderer of `kakumei/`. The edit list itself (words and their times) is not kept here: it is made in the work folder, because the lyrics belong to their writers.
+
+1. `scenes.sh RECORDING OUT` cuts the scenes out of the supplied screen recording; the player's edges, its button and the corner mark stay outside.
+2. `../kakumei/matte.py` makes the film of the people, `../kakumei/track.py` follows the hand camera, so that things can stand behind the band.
+3. `sun.py MODEL FRAME OUT` cuts the three figures out of one supplied frame and sets them as shadows before a setting sun (`ghosts` in the plan).
+4. `plate.py FRAME TITLE OUT` prepares the ending: the band's last picture lies in the photo frame, then the title follows on its own sky.
+5. `film.py PLAN OUT.mp4 [--range a,b | --stills t,...]` draws the film; `brush.py` writes the words stroke by stroke and blows them away with the leaves.
+
+Things learnt: a panel starts at the very top of the picture (`R.TOP = 0`), else a black bar stays above it; white brush words need a dark edge on bright scenes (`ink_on`); no puffs of smoke over the audience.
