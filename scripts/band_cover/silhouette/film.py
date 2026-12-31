@@ -38,6 +38,12 @@ def duo(T, p, t):
     T[:] = G
 
 
+def drawn(play, t, who, y0, y1, full):
+    """As in render.py; a fifth value of the entry lets the lens go slowly into the picture (share a second), so that a held drawing never stands still."""
+    i = [i for i, p in enumerate(play) if p[0] <= t + 1e-6 or i == 0][-1]; at, film, sec, fx, push = (list(play[i]) + [0])[:5]; u = max(t - at, 0); f = R.clip(film, who).at(round((sec + u) * FPS)); a, b = round(y0 * K), round(y1 * K)
+    return R.cut(f, R.window(f.shape, 1 + push * u, .5 + (fx - .5) * full, .5, W, b - a), W, b - a).astype(np.float32), a, b
+
+
 def lay(T, t):
     base_lay(T, t)
     for p in P.get("duo", []):
@@ -106,7 +112,7 @@ def picture(t):
     return T
 
 
-R.lay, R.view, R.lens = lay, view, lens; R.TOP = 0          # the panels start at the very top of the picture
+R.lay, R.view, R.lens, R.drawn = lay, view, lens, drawn; R.TOP = 0          # the panels start at the very top of the picture
 if __name__ == "__main__":
     OUT, MODE = R.OUT, R.MODE; END = P["end"]
     if MODE == "--sound": subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", P["wav"], "-af", f"atrim=0:{P['sound_to']},afade=t=in:d=0.02,afade=t=out:st={P['sound_to'] - P['fade_out']}:d={P['fade_out']}:curve=qsin,apad=whole_dur={END}", "-c:a", "pcm_s16le", OUT], check=True); sys.exit()
