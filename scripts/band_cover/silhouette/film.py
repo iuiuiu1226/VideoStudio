@@ -44,8 +44,18 @@ def drawn(play, t, who, y0, y1, full):
     return R.cut(f, R.window(f.shape, 1 + push * u, .5 + (fx - .5) * full, .5, W, b - a), W, b - a).astype(np.float32), a, b
 
 
+def veil(T, t):
+    """A drawn scene laid half transparent over the live picture, which goes soft below it: it covers something (a hand on a phone) and carries over into the next shot.
+    veil [{at, to, film, sec, fx: [[t, v], ...], rows: [top, bottom], feather, much, over: [x, y, radius, much], soft, fin, fout}]"""
+    for v in P.get("veil", []):
+        if not v["at"] <= t < v["to"]: continue
+        a = ease((t - v["at"]) / v["fin"]) * (1 - ease((t - v["to"] + v["fout"]) / v["fout"])); y0, y1 = (round(y * K) for y in v["rows"]); f = R.clip(v["film"], "veil").at(round((v["sec"] + t - v["at"]) * FPS)); f = R.cut(f, R.window(f.shape, 1 + .03 * (t - v["at"]), R.val(v["fx"], t), .5, W, y1 - y0), W, y1 - y0).astype(np.float32)
+        y, x = np.mgrid[y0:y1, 0:W].astype(np.float32) / K; ox, oy, rad, most = v["over"]; A = v["much"] + (most - v["much"]) * np.exp(-((x - ox) ** 2 + (y - oy) ** 2) / rad ** 2 * .7); e = np.clip((y - v["rows"][0]) / v["feather"], 0, 1); A *= a * e * e * (3 - 2 * e)
+        G = T[y0:y1]; G += ((cv2.GaussianBlur(G, (0, 0), .01 + v["soft"] * K * a) - G) * (e * e * (3 - 2 * e))[..., None]) if a > .02 else 0; G += (f - G) * A[..., None]
+
+
 def lay(T, t):
-    base_lay(T, t)
+    veil(T, t); base_lay(T, t)
     for p in P.get("duo", []):
         if p["at"] - 1e-6 <= t < p["to"] - 1e-6: duo(T, p, t)
 
